@@ -1,0 +1,129 @@
+// Grafik SVG dan kanvas buatan sendiri. Tanpa pustaka luar.
+const NS = 'http://www.w3.org/2000/svg';
+export function s(tag, attrs = {}, kids = []) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) if (v != null) el.setAttribute(k, v);
+  for (const c of [].concat(kids)) el.append(c);
+  return el;
+}
+const tip = () => document.getElementById('tip');
+export function bindTip(el, html) {
+  el.addEventListener('pointermove', (e) => { const t = tip(); t.innerHTML = typeof html === 'function' ? html() : html; t.hidden = false; const w = t.offsetWidth; t.style.left = `${Math.min(e.clientX + 14, innerWidth - w - 8)}px`; t.style.top = `${e.clientY + 14}px`; });
+  el.addEventListener('pointerleave', () => { tip().hidden = true; });
+}
+const act = (el, fn, label) => { if (!fn) return; el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button'); if (label) el.setAttribute('aria-label', label); el.classList.add('hit'); el.addEventListener('click', fn); el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } }); };
+
+// Kolom bertumpuk. cats: label sumbu x; series: [{label,color,vals[]}]
+export function columns(host, { cats, series, onClick, tipFn, pct = false }) {
+  const W = 640, H = 260, L = 38, B = 26, T = 8, R = 6;
+  const tot = cats.map((_, i) => series.reduce((a, se) => a + se.vals[i], 0));
+  const max = pct ? 1 : Math.max(1, ...tot);
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart' });
+  const y = (v) => T + (H - T - B) * (1 - v / max);
+  for (let g = 0; g <= 4; g++) { const v = max * g / 4; svg.append(s('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'grid' }), s('text', { x: L - 6, y: y(v) + 4, class: 'ax', 'text-anchor': 'end' }, pct ? `${Math.round(v * 100)}%` : Math.round(v).toLocaleString('id-ID'))); }
+  const bw = Math.min(64, (W - L - R) / cats.length * 0.62);
+  cats.forEach((c, i) => {
+    const cx = L + (W - L - R) * (i + 0.5) / cats.length; let acc = 0;
+    const g = s('g', { class: 'col', style: `--d:${i * 45}ms` });
+    series.forEach((se) => { const v = pct ? (tot[i] ? se.vals[i] / tot[i] : 0) : se.vals[i]; if (!v) return; const y1 = y(acc + v); const r = s('rect', { x: cx - bw / 2, y: y1, width: bw, height: Math.max(0, y(acc) - y1 - 1), fill: se.color, rx: 2 }); if (tipFn) bindTip(r, () => tipFn(c, se, i)); g.append(r); acc += v; });
+    act(g, onClick && (() => onClick(c)), String(c));
+    svg.append(g, s('text', { x: cx, y: H - 8, class: 'ax', 'text-anchor': 'middle' }, String(c)));
+  });
+  host.replaceChildren(svg);
+}
+
+// Batang mendatar bertumpuk. rows: [{key,label,n,parts:[{color,v,label}],note}]
+export function hbars(host, { rows, onClick, max }) {
+  max ??= Math.max(1, ...rows.map((r) => r.n));
+  const wrap = document.createElement('div'); wrap.className = 'hbars';
+  rows.forEach((r, i) => {
+    const row = document.createElement(onClick ? 'button' : 'div'); row.className = 'hbar'; row.style.setProperty('--d', `${Math.min(i * 30, 300)}ms`); if (r.note) row.classList.add('wide');
+    if (onClick) { row.type = 'button'; row.addEventListener('click', () => onClick(r.key)); }
+    const lab = document.createElement('span'); lab.className = 'hl'; lab.textContent = r.label;
+    const track = document.createElement('span'); track.className = 'ht';
+    const fill = document.createElement('span'); fill.className = 'hf'; fill.style.width = `${Math.max(1.5, r.n / max * 100)}%`;
+    for (const p of r.parts) { if (!p.v) continue; const seg = document.createElement('i'); seg.style.flex = p.v; seg.style.background = p.color; bindTip(seg, `<b>${r.label}</b><br>${p.label}: ${p.v.toLocaleString('id-ID')} (${Math.round(p.v / r.n * 100)}%)`); fill.append(seg); }
+    track.append(fill);
+    const val = document.createElement('span'); val.className = 'hv'; val.textContent = r.note ?? r.n.toLocaleString('id-ID');
+    row.append(lab, track, val); wrap.append(row);
+  });
+  host.replaceChildren(wrap);
+}
+
+export function donut(host, { parts, center, sub, onClick }) {
+  const R = 78, r = 52, C = 90; const tot = parts.reduce((a, p) => a + p.v, 0) || 1;
+  const svg = s('svg', { viewBox: '0 0 180 180', class: 'chart donut' }); let a0 = -Math.PI / 2;
+  parts.forEach((p, i) => {
+    if (!p.v) return; const a1 = a0 + Math.max(0.0001, p.v / tot * Math.PI * 2 - 0.02); const big = a1 - a0 > Math.PI ? 1 : 0;
+    const pt = (a, rad) => `${C + rad * Math.cos(a)} ${C + rad * Math.sin(a)}`;
+    const path = s('path', { d: `M${pt(a0, R)}A${R} ${R} 0 ${big} 1 ${pt(a1, R)}L${pt(a1, r)}A${r} ${r} 0 ${big} 0 ${pt(a0, r)}Z`, fill: p.color, class: 'arc', style: `--d:${i * 60}ms` });
+    bindTip(path, `<b>${p.label}</b><br>${p.v.toLocaleString('id-ID')} (${(p.v / tot * 100).toFixed(1)}%)`); act(path, onClick && (() => onClick(p.key)), p.label);
+    svg.append(path); a0 = a1 + 0.02;
+  });
+  svg.append(s('text', { x: C, y: C + 2, class: 'dc', 'text-anchor': 'middle' }, center), s('text', { x: C, y: C + 20, class: 'ax', 'text-anchor': 'middle' }, sub));
+  host.replaceChildren(svg);
+}
+
+// Peta panas: nilai 0..1 atau null.
+export function heat(host, { rows, cols, cell, onClick }) {
+  const tbl = document.createElement('table'); tbl.className = 'heat';
+  const hr = tbl.createTHead().insertRow(); hr.append(document.createElement('th'));
+  cols.forEach((c) => { const th = document.createElement('th'); th.textContent = c.label; th.scope = 'col'; hr.append(th); });
+  const tb = tbl.createTBody();
+  rows.forEach((r, i) => {
+    const tr = tb.insertRow(); const th = document.createElement('th'); th.textContent = r.label; th.scope = 'row'; tr.append(th);
+    cols.forEach((c, j) => {
+      const td = tr.insertCell(); const v = cell(r, c); if (!v) return;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'hc'; b.style.setProperty('--d', `${Math.min((i + j) * 18, 300)}ms`);
+      // skala divergen: merah bata (rendah) ke hijau toska (tinggi), netral di 50%
+      const t = v.p; const col = t >= 0.5 ? `rgba(53,194,168,${0.15 + (t - 0.5) * 1.6})` : `rgba(232,112,95,${0.15 + (0.5 - t) * 1.6})`;
+      b.style.background = col; b.textContent = `${Math.round(t * 100)}`; bindTip(b, `<b>${r.label}</b> × ${c.label}<br>${Math.round(t * 100)}% (${v.k}/${v.n})`);
+      b.addEventListener('click', () => onClick(r, c)); td.append(b);
+    });
+  });
+  host.replaceChildren(tbl);
+}
+
+// Plot hutan untuk rasio odds (skala log).
+export function forest(host, { rows, onClick }) {
+  const W = 680, rowH = 30, L = 280, R = 64, T = 22; const H = T + rows.length * rowH + 8;
+  const lo = Math.min(0.25, ...rows.map((r) => r.lo)); const hi = Math.max(4, ...rows.map((r) => r.hi));
+  const x = (v) => L + (W - L - R) * (Math.log(Math.max(lo, Math.min(hi, v))) - Math.log(lo)) / (Math.log(hi) - Math.log(lo));
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart' });
+  for (const g of [0.25, 0.5, 1, 2, 4].filter((v) => v >= lo && v <= hi)) svg.append(s('line', { x1: x(g), x2: x(g), y1: T - 4, y2: H - 6, class: g === 1 ? 'grid one' : 'grid' }), s('text', { x: x(g), y: 12, class: 'ax', 'text-anchor': 'middle' }, String(g).replace('.', ',')));
+  rows.forEach((r, i) => {
+    const cy = T + i * rowH + rowH / 2; const sig = r.p < 0.05; const col = !sig ? '#7d8b93' : r.or > 1 ? '#35c2a8' : '#e8705f';
+    const g = s('g', { class: 'frow', style: `--d:${Math.min(i * 40, 400)}ms` }, [
+      s('text', { x: L - 12, y: cy + 4, class: 'fl', 'text-anchor': 'end' }, r.label),
+      s('line', { x1: x(r.lo), x2: x(r.hi), y1: cy, y2: cy, stroke: col, 'stroke-width': 2, 'stroke-linecap': 'round' }),
+      s('circle', { cx: x(r.or), cy, r: sig ? 5.5 : 4, fill: col }),
+      s('text', { x: W - R + 10, y: cy + 4, class: 'ax' }, r.or.toFixed(2).replace('.', ',')),
+    ]);
+    bindTip(g, r.tip); act(g, onClick && (() => onClick(r.key)), r.label); svg.append(g);
+  });
+  host.replaceChildren(svg);
+}
+
+// Sebaran titik di kanvas dengan animasi masuk.
+export function scatter(canvas, { xy, color, n, onHover, onClick, dim }) {
+  const dpr = Math.min(2, devicePixelRatio || 1); const W = canvas.clientWidth, H = canvas.clientHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr; const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < n; i++) { x0 = Math.min(x0, xy[i * 2]); x1 = Math.max(x1, xy[i * 2]); y0 = Math.min(y0, xy[i * 2 + 1]); y1 = Math.max(y1, xy[i * 2 + 1]); }
+  const px = new Float32Array(n), py = new Float32Array(n); const pad = 18;
+  for (let i = 0; i < n; i++) { px[i] = pad + (W - 2 * pad) * (xy[i * 2] - x0) / (x1 - x0 || 1); py[i] = pad + (H - 2 * pad) * (xy[i * 2 + 1] - y0) / (y1 - y0 || 1); }
+  const rad = n > 3000 ? 1.8 : n > 800 ? 2.6 : 3.6; let hover = -1;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches; const t0 = performance.now();
+  function draw(now) {
+    const k = still ? 1 : Math.min(1, (now - t0) / 700); const e = 1 - (1 - k) ** 3;
+    ctx.clearRect(0, 0, W, H);
+    for (let i = 0; i < n; i++) { ctx.globalAlpha = dim && dim(i) ? 0.08 : 0.78; ctx.fillStyle = color(i); ctx.beginPath(); ctx.arc(W / 2 + (px[i] - W / 2) * e, H / 2 + (py[i] - H / 2) * e, rad, 0, 6.3); ctx.fill(); }
+    if (hover >= 0) { ctx.globalAlpha = 1; ctx.strokeStyle = '#f3f6f7'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(px[hover], py[hover], rad + 4, 0, 6.3); ctx.stroke(); }
+    if (k < 1) requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+  const near = (e) => { const b = canvas.getBoundingClientRect(); const mx = e.clientX - b.left, my = e.clientY - b.top; let best = -1, bd = 100; for (let i = 0; i < n; i++) { if (dim && dim(i)) continue; const d = (px[i] - mx) ** 2 + (py[i] - my) ** 2; if (d < bd) { bd = d; best = i; } } return best; };
+  canvas.onpointermove = (e) => { const i = near(e); if (i !== hover) { hover = i; draw(performance.now()); } const t = tip(); if (i >= 0) { t.innerHTML = onHover(i); t.hidden = false; t.style.left = `${Math.min(e.clientX + 14, innerWidth - t.offsetWidth - 8)}px`; t.style.top = `${e.clientY + 14}px`; canvas.style.cursor = 'pointer'; } else { t.hidden = true; canvas.style.cursor = ''; } };
+  canvas.onpointerleave = () => { tip().hidden = true; hover = -1; draw(performance.now()); };
+  canvas.onclick = (e) => { const i = near(e); if (i >= 0) onClick(i); };
+}

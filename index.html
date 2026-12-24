@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Telaah Putusan</title>
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<a class="skip" href="#view">Langsung ke isi</a>
+<header class="top glass">
+  <div class="brand"><span class="mark" aria-hidden="true"></span><div><strong data-t="brand"></strong><small data-t="sub"></small></div></div>
+  <nav id="nav" aria-label="Bagian"></nav>
+  <div class="tools">
+    <span id="demoBadge" class="badge" hidden data-t="demo_badge"></span>
+    <button type="button" id="btnFolder" class="btn ghost"></button>
+    <button type="button" id="btnExport" class="btn ghost" data-t="export" hidden></button>
+    <button type="button" id="btnWipe" class="btn ghost" data-t="wipe" hidden></button>
+    <button type="button" id="btnLang" class="btn ghost" data-t="lang" aria-label="Bahasa / Language"></button>
+  </div>
+</header>
+<div id="filters" class="filters" hidden></div>
+<main id="view" tabindex="-1"></main>
+<aside id="drawer" class="drawer glass" hidden aria-label="Rincian putusan"></aside>
+<button type="button" id="chatToggle" class="btn primary chat-toggle" hidden data-t="chat"></button>
+<section id="chat" class="chat glass" hidden aria-label="Tanya">
+  <div id="chatLog" class="chat-log" aria-live="polite"></div>
+  <div id="chatSug" class="chat-sug"></div>
+  <form id="chatForm" autocomplete="off"><input id="chatIn" type="text" aria-label="Pertanyaan"><button class="btn primary" data-t="send"></button></form>
+</section>
+<input type="file" id="dirInput" aria-label="Folder putusan" webkitdirectory multiple hidden>
+<div id="tip" class="tip" hidden role="tooltip"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

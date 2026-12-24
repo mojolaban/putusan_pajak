@@ -1,0 +1,56 @@
+{
+  "diperiksa": "2026-12-24",
+  "catatan": "Ringkasan disusun dari sumber terbuka. Selalu rujuk naskah resmi sebelum dipakai dalam dokumen kedinasan.",
+  "butir": [
+    {
+      "id": "mk26",
+      "judul": "Putusan MK 26/PUU-XXI/2023: pembinaan Pengadilan Pajak beralih ke Mahkamah Agung",
+      "title": "Constitutional Court Decision 26/PUU-XXI/2023: Tax Court oversight moves to the Supreme Court",
+      "tanggal": "2023-05-25",
+      "status": "Tenggat 31 Desember 2026",
+      "status_en": "Deadline 31 December 2026",
+      "ringkas": "Pembinaan organisasi, administrasi, dan keuangan Pengadilan Pajak harus dialihkan dari Kementerian Keuangan ke Mahkamah Agung paling lambat 31 Desember 2026. Per 22 Desember 2026, Perpres pengalihan dilaporkan belum terbit. Putusan dalam korpus ini seluruhnya terbit pada masa pembinaan Kemenkeu.",
+      "summary": "Organisational, administrative and financial oversight of the Tax Court must move from the Ministry of Finance to the Supreme Court by 31 December 2026. As of 22 December 2026 the implementing presidential regulation was reported as not yet issued. Every ruling in this corpus dates from the Ministry of Finance period.",
+      "tema": ["waktu", "prosedur", "cacat"],
+      "sumber": [
+        ["mkri.id", "https://www.mkri.id/berita/19190"],
+        ["DDTCNews, 22 Des 2026", "https://news.ddtc.co.id/berita/nasional/1825118/perpres-pengadilan-pajak-tak-kunjung-terbit-begini-kata-hakim-agung"],
+        ["pajak.go.id", "https://www.pajak.go.id/id/artikel/pengadilan-pajak-usai-putusan-mahkamah-konstitusi"]
+      ]
+    },
+    {
+      "id": "pmk172",
+      "judul": "PMK 172/2023: penerapan prinsip kewajaran dan kelaziman usaha",
+      "title": "PMK 172/2023: applying the arm's length principle",
+      "tanggal": "2023-12-29",
+      "status": "Berlaku",
+      "status_en": "In force",
+      "ringkas": "Mengodifikasi PMK 213/2016 (dokumentasi), PMK 49/2019 (MAP), dan PMK 22/2020 (APA). Metode dipilih menurut ketepatan dan keandalannya (Pasal 9), PKKU berlaku sama untuk transaksi domestik dan lintas batas, dan penyesuaian keterkaitan diatur untuk TP domestik. Sengketa tahun pajak sebelum 2024 dalam korpus umumnya masih diuji dengan PMK 22/2020 atau PER-32/PJ/2011.",
+      "summary": "Codifies PMK 213/2016 (documentation), PMK 49/2019 (MAP) and PMK 22/2020 (APA). Methods are chosen on appropriateness and reliability (Article 9), the principle applies equally to domestic and cross-border transactions, and corresponding adjustments are regulated for domestic cases. Disputes over tax years before 2024 in the corpus were mostly tested under PMK 22/2020 or PER-32/PJ/2011.",
+      "tema": ["tp_umum", "pembanding", "royalti", "jasa_grup", "pinjaman", "sekunder", "tpdoc"],
+      "kutip": ["PMK 172/2023", "PMK 22/2020", "PMK 213/2016", "PER-32/PJ/2011", "PER-43/PJ/2010"],
+      "sumber": [
+        ["JDIH Kemenkeu", "https://jdih.kemenkeu.go.id/dok/pmk-172-tahun-2023/overview"],
+        ["peraturan.bpk.go.id", "https://peraturan.bpk.go.id/Details/288349/pmk-no-172-tahun-2023"],
+        ["DDTCNews", "https://news.ddtc.co.id/berita/nasional/1799817/peraturan-baru-pkku-terbit-ditjen-pajak-rilis-keterangan-resmi-ini"]
+      ]
+    },
+    {
+      "id": "pmk15",
+      "judul": "PMK 15/2025: pemeriksaan pajak",
+      "title": "PMK 15/2025: tax audits",
+      "tanggal": "2025-02-14",
+      "status": "Berlaku",
+      "status_en": "In force",
+      "ringkas": "Melebur tiga PMK pemeriksaan menjadi satu. Pemeriksaan uji kepatuhan dibagi menjadi lengkap, terfokus, dan spesifik, jangka waktu pemeriksaan dipersingkat, tanggapan SPHP diberi waktu lima hari kerja, dan tahap pembahasan temuan sementara diperkenalkan. Dalil prosedural dalam sengketa atas pemeriksaan sebelum 14 Februari 2025 masih merujuk PMK 17/PMK.03/2013 dan perubahannya.",
+      "summary": "Merges three audit regulations into one. Compliance audits are split into comprehensive, focused and specific types, audit periods are shorter, the response to the audit findings notice has five working days, and a discussion of interim findings is introduced. Procedural arguments about audits before 14 February 2025 still refer to PMK 17/PMK.03/2013 as amended.",
+      "tema": ["prosedur", "cacat", "waktu"],
+      "kutip": ["PMK 15/2025", "PMK 17/2013", "PMK 184/2015"],
+      "sumber": [
+        ["JDIH Kemenkeu", "https://jdih.kemenkeu.go.id/dok/pmk-15-tahun-2025/evaluasi"],
+        ["DDTCNews", "https://news.ddtc.co.id/berita/nasional/1808914/peraturan-pemeriksaan-pajak-dilebur-jadi-1-pmk-simak-perubahannya"],
+        ["Bisnis.com", "https://ekonomi.bisnis.com/read/20250409/259/1867916/pemeriksaan-pajak-dipercepat-waktu-klarifikasi-wp-kini-lebih-singkat"]
+      ]
+    }
+  ]
+}
