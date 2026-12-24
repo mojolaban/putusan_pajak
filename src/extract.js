@@ -1,8 +1,12 @@
 // Ekstraksi terstruktur dari satu berkas putusan (.md). Murni fungsi, tanpa akses jaringan.
+import { enrich } from './enrich.js';
+
+export const INDEX_VERSION = 3;
 export const OUTCOMES = ['tolak', 'ntd', 'tambah', 'kabul_sebagian', 'kabul_seluruhnya', 'batal', 'lain'];
 export const DJP_WIN = new Set(['tolak', 'ntd', 'tambah']);
 
 export const GROUPS = {
+  grup: { id: 'Grup usaha', en: 'Corporate groups' },
   tp: { id: 'Transfer pricing', en: 'Transfer pricing' },
   sda: { id: 'Sumber daya alam', en: 'Natural resources' },
   ppn: { id: 'PPN', en: 'VAT' },
@@ -37,6 +41,12 @@ export const THEMES = [
   { id: 'prosedur', g: 'formal', lid: 'Prosedur pemeriksaan', len: 'Audit procedure', m: 4, k: ['sphp', 'surat pemberitahuan hasil pemeriksaan', 'pembahasan akhir', 'prosedur pemeriksaan', 'quality assurance'] },
   { id: 'cacat', g: 'formal', lid: 'Cacat hukum dan kewenangan', len: 'Legal defects and authority', m: 2, k: ['cacat hukum', 'cacat prosedur', 'batal demi hukum', 'tidak berwenang'] },
   { id: 'bukti', g: 'bukti', lid: 'Beban dan kecukupan bukti', len: 'Burden and sufficiency of proof', m: 5, k: ['tidak dapat membuktikan', 'bukti pendukung', 'dokumen pendukung', 'uji bukti', 'beban pembuktian'] },
+  { id: 'kepemilikan', g: 'grup', lid: 'Struktur kepemilikan dan induk perusahaan', len: 'Ownership structure and parent companies', m: 3, k: ['pemegang saham', 'induk perusahaan', 'anak perusahaan', 'entitas induk', 'parent company', 'holding', 'kepemilikan saham', 'penyertaan modal'] },
+  { id: 'grup_usaha', g: 'grup', lid: 'Transaksi di dalam grup usaha', len: 'Transactions within a corporate group', m: 4, k: ['grup usaha', 'kelompok usaha', ' group', 'konglomerasi', 'perusahaan afiliasi', 'entitas sepengendali', 'pihak berelasi'] },
+  { id: 'afiliasi_dn', g: 'grup', lid: 'Afiliasi dalam negeri', len: 'Domestic related parties', m: 1, k: ['afiliasi dalam negeri', 'hubungan istimewa dalam negeri', 'transaksi domestik', 'afiliasi domestik'] },
+  { id: 'biaya_grup', g: 'grup', lid: 'Alokasi biaya kantor pusat dan grup', len: 'Head-office and group cost allocation', m: 2, k: ['alokasi biaya', 'biaya kantor pusat', 'head office', 'cost sharing', 'cost contribution', 'pembebanan biaya dari'] },
+  { id: 'dana_grup', g: 'grup', lid: 'Pendanaan dan jaminan antarperusahaan', len: 'Intercompany funding and guarantees', m: 1, k: ['cash pooling', 'corporate guarantee', 'guarantee fee', 'jaminan perusahaan', 'pinjaman pemegang saham', 'shareholder loan'] },
+  { id: 'cbcr', g: 'grup', lid: 'Laporan per negara (CbCR)', len: 'Country-by-country reporting', m: 1, k: ['laporan per negara', 'country-by-country', 'cbcr'] },
 ];
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const PHRASE2THEME = new Map();
@@ -117,7 +127,7 @@ const REG_RES = [
   [/Peraturan\s+Pemerintah\s+Nomor\s+(\d+)\s+Tahun\s+(\d{4})/gi, (m) => `PP ${m[1]}/${m[2]}`],
   [/(\d+)\/PMK\.\d+\/(\d{4})/g, (m) => `PMK ${m[1]}/${m[2]}`],
   [/(?:Peraturan\s+Menteri\s+Keuangan\s+Nomor|PMK[- ]?)\s*(\d+)\s+Tahun\s+(\d{4})/gi, (m) => `PMK ${m[1]}/${m[2]}`],
-  [/PER[- ]?(\d+)\/PJ\.?\/(\d{4})/gi, (m) => `PER-${+m[1]}/PJ/${m[2]}`],
+  [/PER[- ]?(\d+)\/PJ\.?\/\s?(\d{4})/gi, (m) => `PER-${+m[1]}/PJ/${m[2]}`],
   [/SE[- ]?(\d+)\/PJ\.?\/(\d{4})/gi, (m) => `SE-${+m[1]}/PJ/${m[2]}`],
   [/OECD\s+(?:Transfer\s+Pricing\s+)?Guidelines|OECD\s+TP\s+Guidelines/gi, () => 'OECD TP Guidelines'],
   [/Pasal\s+(\d+[A-Z]?)(?:\s+ayat\s+\((\d+[a-z]?)\))?\s+(?:Undang-Undang|UU)\s+(KUP|PPh|PPN|Pajak\s+Penghasilan|Pajak\s+Pertambahan\s+Nilai|Pengadilan\s+Pajak|Ketentuan\s+Umum)/gi,
@@ -179,5 +189,6 @@ export function extract(name, raw, sig) {
   }
   r.pas = pas.slice(-8);
   if (ps >= 0) r.pokok = full.slice(ps, ps + 500).replace(/\s+/g, ' ');
+  enrich(r, full);
   return r;
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' http://localhost:11434; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>Telaah Putusan</title>
@@ -28,15 +28,17 @@
     <div class="titles"><h1 id="pageTitle"></h1><p id="pageSub"></p></div>
     <form id="gsearch" role="search" autocomplete="off"><input id="gq" type="search" aria-label="Cari putusan"></form>
     <span id="demoBadge" class="badge" hidden data-t="demo_badge">Data contoh fiktif</span>
+    <button type="button" id="chatToggle" class="pill ask" hidden><span class="orb" aria-hidden="true"></span><span data-t="chat">Tanya</span></button>
     <button type="button" id="btnLang" class="pill ghost" data-t="lang" aria-label="Bahasa / Language">EN</button>
   </header>
   <div id="filters" class="filters" hidden></div>
   <main id="view" tabindex="-1"></main>
   <footer class="foot">© 2026 Yayan Puji R.</footer>
 </div>
-<aside id="drawer" class="drawer" hidden aria-label="Rincian putusan"></aside>
-<button type="button" id="chatToggle" class="chat-toggle" hidden><span class="orb" aria-hidden="true"></span><span data-t="chat">Tanya</span></button>
+<div id="reader" hidden></div>
+<div id="chatScrim" class="scrim" hidden></div>
 <section id="chat" class="chat" hidden aria-label="Tanya">
+  <header class="chat-top"><strong data-t="chat">Tanya</strong><select id="engine" aria-label="Mesin jawaban" hidden></select><button type="button" id="chatClose" class="pill ghost sm" data-t="close">Tutup</button></header>
   <div id="chatLog" class="chat-log" aria-live="polite"></div>
   <div id="chatSug" class="chat-sug"></div>
   <form id="chatForm" autocomplete="off"><input id="chatIn" type="text" aria-label="Pertanyaan"><button class="pill" data-t="send">Kirim</button></form>

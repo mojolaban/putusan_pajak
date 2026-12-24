@@ -104,25 +104,33 @@ export function forest(host, { rows, onClick }) {
   host.replaceChildren(svg);
 }
 
-// Sebaran titik di kanvas dengan animasi masuk.
-export function scatter(canvas, { xy, color, n, onHover, onClick, dim }) {
+// Sebaran titik di kanvas, dengan label kelompok dan animasi masuk.
+export function scatter(canvas, { xy, color, n, onHover, onClick, dim, labels = [] }) {
   const dpr = Math.min(2, devicePixelRatio || 1); const W = canvas.clientWidth, H = canvas.clientHeight;
   canvas.width = W * dpr; canvas.height = H * dpr; const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (let i = 0; i < n; i++) { x0 = Math.min(x0, xy[i * 2]); x1 = Math.max(x1, xy[i * 2]); y0 = Math.min(y0, xy[i * 2 + 1]); y1 = Math.max(y1, xy[i * 2 + 1]); }
-  const px = new Float32Array(n), py = new Float32Array(n); const pad = 18;
-  for (let i = 0; i < n; i++) { px[i] = pad + (W - 2 * pad) * (xy[i * 2] - x0) / (x1 - x0 || 1); py[i] = pad + (H - 2 * pad) * (xy[i * 2 + 1] - y0) / (y1 - y0 || 1); }
-  const rad = n > 3000 ? 1.8 : n > 800 ? 2.6 : 3.6; let hover = -1;
+  const pad = 30; const sx = (v) => pad + (W - 2 * pad) * (v - x0) / (x1 - x0 || 1); const sy = (v) => pad + (H - 2 * pad) * (v - y0) / (y1 - y0 || 1);
+  const px = new Float32Array(n), py = new Float32Array(n); for (let i = 0; i < n; i++) { px[i] = sx(xy[i * 2]); py[i] = sy(xy[i * 2 + 1]); }
+  const rad = n > 3000 ? 1.8 : n > 800 ? 2.6 : 3.8; let hover = -1;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches; const t0 = performance.now();
   function draw(now) {
-    const k = still ? 1 : Math.min(1, (now - t0) / 700); const e = 1 - (1 - k) ** 3;
+    const k = still ? 1 : Math.min(1, (now - t0) / 800); const e = 1 - (1 - k) ** 3;
     ctx.clearRect(0, 0, W, H);
     for (let i = 0; i < n; i++) { ctx.globalAlpha = dim && dim(i) ? 0.1 : 0.9; ctx.fillStyle = color(i); ctx.beginPath(); ctx.arc(W / 2 + (px[i] - W / 2) * e, H / 2 + (py[i] - H / 2) * e, rad, 0, 6.3); ctx.fill(); }
-    if (hover >= 0) { ctx.globalAlpha = 1; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(px[hover], py[hover], rad + 4, 0, 6.3); ctx.stroke(); }
+    ctx.globalAlpha = Math.max(0, (k - 0.6) / 0.4); ctx.font = '700 12px Jakarta, system-ui, sans-serif'; ctx.textBaseline = 'middle';
+    const placed = [];
+    for (const l of labels) {
+      const w = ctx.measureText(l.text).width + 16; let x = Math.max(6, Math.min(W - w - 6, sx(l.x) - w / 2)); let y = Math.max(6, Math.min(H - 28, sy(l.y) - 11));
+      for (let t = 0; t < 8 && placed.some((p) => x < p.x + p.w + 4 && x + w + 4 > p.x && y < p.y + 26 && y + 26 > p.y); t++) y = y + 26 > H - 28 ? y - 52 : y + 26;
+      placed.push({ x, y, w }); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.roundRect(x, y, w, 22, 11); ctx.fill(); ctx.fillStyle = l.color || '#1b1f5c'; ctx.beginPath(); ctx.arc(x + 9, y + 11, 3.5, 0, 6.3); ctx.fill(); ctx.fillStyle = '#1b1f5c'; ctx.fillText(l.text, x + 16, y + 11.5, w - 20);
+    }
+    ctx.globalAlpha = 1;
+    if (hover >= 0) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(px[hover], py[hover], rad + 4, 0, 6.3); ctx.stroke(); }
     if (k < 1) requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
-  const near = (e) => { const b = canvas.getBoundingClientRect(); const mx = e.clientX - b.left, my = e.clientY - b.top; let best = -1, bd = 100; for (let i = 0; i < n; i++) { if (dim && dim(i)) continue; const d = (px[i] - mx) ** 2 + (py[i] - my) ** 2; if (d < bd) { bd = d; best = i; } } return best; };
+  const near = (e) => { const b = canvas.getBoundingClientRect(); const mx = e.clientX - b.left, my = e.clientY - b.top; let best = -1, bd = 120; for (let i = 0; i < n; i++) { if (dim && dim(i)) continue; const d = (px[i] - mx) ** 2 + (py[i] - my) ** 2; if (d < bd) { bd = d; best = i; } } return best; };
   canvas.onpointermove = (e) => { const i = near(e); if (i !== hover) { hover = i; draw(performance.now()); } const t = tip(); if (i >= 0) { t.innerHTML = onHover(i); t.hidden = false; t.style.left = `${Math.min(e.clientX + 14, innerWidth - t.offsetWidth - 8)}px`; t.style.top = `${e.clientY + 14}px`; canvas.style.cursor = 'pointer'; } else { t.hidden = true; canvas.style.cursor = ''; } };
   canvas.onpointerleave = () => { tip().hidden = true; hover = -1; draw(performance.now()); };
   canvas.onclick = (e) => { const i = near(e); if (i >= 0) onClick(i); };

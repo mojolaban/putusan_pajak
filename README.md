@@ -12,23 +12,40 @@ Hak akses mengikuti keanggotaan grup SharePoint. Orang tanpa akses ke folder han
 
 Peramban yang didukung penuh: Edge dan Chrome versi baru. Peramban lain tetap bisa memilih folder, tetapi harus memilih ulang setiap sesi.
 
-## Yang dihitung
+## Isi situs
 
 | Bagian | Isi |
 | --- | --- |
-| Ekstraksi | Nomor putusan, majelis, jenis pajak, tahun pajak, amar, Wajib Pajak, nilai sengketa (indikatif), regulasi yang dikutip, metode harga transfer, kutipan pertimbangan majelis |
-| Tema | 24 tema dalam enam kelompok (transfer pricing, sumber daya alam, PPN, PPh dan lintas batas, formal, pembuktian), dikenali dari frasa kunci |
-| Statistik | Tingkat koreksi dipertahankan dengan selang Wilson 95%, uji dua proporsi, rasio odds per tema |
-| Model | Regresi logistik antar-tema (IRLS), TF-IDF, k-means sferis, proyeksi dua dimensi, kemiripan antarputusan, tren istilah |
-| Pencarian dan tanya jawab | BM25 atas amar dan pertimbangan; pertanyaan berbahasa Indonesia atau Inggris tentang angka, perbandingan, tren, aturan, dan hitungan |
-| Regulasi | `data/regulasi.json`, ringkasan perkembangan aturan dari sumber terbuka beserta tautannya |
+| Ringkasan | Jumlah putusan, komposisi amar, tren per tahun, tema dan jenis pajak |
+| Tema sengketa | 30 tema dalam tujuh kelompok, termasuk kelompok grup usaha, metode harga transfer, dan peta panas tema per jenis pajak |
+| Grup usaha | Wajib Pajak, dugaan grup usaha, afiliasi luar negeri yang disebut, dan putusan berseri |
+| Majelis dan hakim | Kecenderungan per majelis, per hakim, dan per kantor pajak asal sengketa, lengkap dengan selang kepercayaan |
+| Peta putusan | Pengelompokan otomatis menurut kemiripan isi, dengan nama kelompok dan tiga cara pewarnaan |
+| Peluang dan pola | Simulasi peluang koreksi bertahan, tema yang menaikkan atau menurunkan peluang, dan alasan yang dipakai majelis |
+| Regulasi | Aturan yang dikutip beserta judulnya, dan perkembangan sesudahnya dari sumber terbuka |
+| Daftar putusan | Pencarian dan pembaca putusan: ringkasan otomatis, teks rapi berdaftar isi, dan teks asli |
+| Glosarium | Arti istilah hukum, pajak, dan statistik. Istilah bergaris titik-titik di seluruh situs bisa disorot untuk melihat artinya |
+| Tanya | Pertanyaan berbahasa Indonesia atau Inggris tentang angka, hakim, majelis, Wajib Pajak, grup, alasan, aturan, dan isi putusan |
 
-Tema dan frasa kuncinya ada di `src/extract.js`. Untuk menambah tema, tambahkan satu baris di daftar `THEMES`, bangun ulang, lalu hapus data lokal dan olah ulang.
+Dari tiap putusan dibaca: nomor, majelis dan susunan hakim, Wajib Pajak dan NPWP (untuk menyatukan putusan berseri), kantor pajak, jenis pajak, masa pajak, nilai sengketa, afiliasi, regulasi yang dikutip, kalimat pendapat majelis, dan alasan yang dipakai.
+
+Tema dan frasa kuncinya ada di `src/extract.js`, alasan majelis di `src/enrich.js`, judul regulasi di `src/regtitles.js`, dan glosarium di `src/gloss.js`. Setelah mengubahnya, bangun ulang. Jika cara ekstraksi berubah, naikkan `INDEX_VERSION` agar semua berkas diolah ulang.
+
+## Mesin AI di perangkat (opsional)
+
+Jawaban bawaan dihitung dengan aturan dan statistik, tanpa model bahasa. Bila tersedia, situs juga bisa memakai model bahasa yang berjalan di komputer itu sendiri untuk merangkum jawaban:
+
+- AI bawaan peramban (Prompt API di Chrome atau Edge desktop versi baru, pada perangkat yang memenuhi syarat).
+- Ollama yang berjalan di `http://localhost:11434`. Jalankan dengan `OLLAMA_ORIGINS` berisi alamat situs ini agar peramban diizinkan menghubunginya.
+
+Keduanya berjalan di perangkat, sehingga isi putusan tetap tidak keluar dari komputer. Pilihan mesin muncul di panel Tanya hanya bila salah satunya terdeteksi.
 
 ## Batasan yang perlu diketahui
 
 - Amar dan jenis pajak dibaca dengan aturan teks. Putusan yang amarnya tidak terbaca diberi label "Tidak terbaca" dan tetap dihitung.
-- Nilai sengketa diambil dari angka pertama setelah frasa "pokok sengketa". Perlakukan sebagai petunjuk, bukan angka resmi.
+- Nilai sengketa dibaca dari tabel pokok sengketa. Perlakukan sebagai petunjuk, bukan angka resmi.
+- Grup usaha diduga dari nama dan afiliasi yang disebut, bukan dari data kepemilikan resmi.
+- Nama hakim dan Wajib Pajak mengikuti hasil baca PDF, sehingga salah ketik dari pemindaian bisa memecah satu nama menjadi dua.
 - Tema berbasis kata kunci. Putusan yang hanya menyebut sebuah istilah berulang kali tanpa menyengketakannya bisa ikut terhitung.
 - Rasio odds menunjukkan asosiasi, bukan sebab-akibat.
 - Lapisan regulasi diperbarui manual lewat `data/regulasi.json`, lalu dibangun ulang.
@@ -50,7 +67,7 @@ npm run build
 
 ## Keamanan
 
-- Content-Security-Policy membatasi koneksi ke asal situs sendiri (`connect-src 'self'`), sehingga kode tidak dapat mengirim data ke pihak lain.
+- Content-Security-Policy membatasi koneksi ke asal situs sendiri dan ke `localhost:11434` (Ollama di komputer yang sama), sehingga kode tidak dapat mengirim data ke pihak lain.
 - Tidak ada pustaka pihak ketiga atau pelacak. Fon Plus Jakarta Sans (lisensi OFL) disertakan di `assets/fonts`.
 - "Hapus data lokal" menghapus indeks dari perangkat.
 

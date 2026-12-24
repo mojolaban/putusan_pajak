@@ -186,3 +186,43 @@ export function buildSearch(recs) {
     return [...score].sort((a, b) => b[1] - a[1]).slice(0, top);
   };
 }
+
+// ---- Grup usaha: dugaan otomatis dari nama Wajib Pajak dan pihak afiliasi yang disebut dalam putusan.
+const GENERIC = new Set('indonesia indonesian nusantara jaya abadi sejahtera mandiri international internasional utama prima makmur sentosa perkasa industri industries industry manufacturing trading distribution motor motors energy energi resources mining agro plantation perkebunan sawit coal global asia pacific group tbk persero corporation company limited holdings holding singapore japan china korea europe asia trading rubber steel chemical chemicals polymers sales services finance investama investment lestari mulia sukses karya bumi alam raya baru sinar putra citra mitra'.split(' '));
+const stemOf = (name) => (name || '').toLowerCase().replace(/[^a-z\s-]/g, ' ').split(/[\s-]+/).find((w) => w.length >= 4 && !GENERIC.has(w) && w !== 'pt') || null;
+export function assignGroups(recs) {
+  const tp = (r) => r.npwp || (r.wp || '').toLowerCase().replace(/[^a-z]/g, '');
+  const cand = (r) => [...new Set([stemOf(r.wp), ...(r.af || []).slice(0, 3).map(stemOf)].filter(Boolean))];
+  const members = new Map();
+  for (const r of recs) { const id = tp(r); if (!id) continue; for (const k of cand(r)) (members.get(k) || members.set(k, new Set()).get(k)).add(id); }
+  for (const r of recs) {
+    const ks = cand(r).map((k) => [k, members.get(k)?.size || 0]).sort((a, b) => b[1] - a[1]);
+    r.gk = ks.length && (ks[0][1] >= 2 || (r.af || []).length) ? ks[0][0].replace(/^./, (c) => c.toUpperCase()) : null;
+    if (r.gk && ks[0][1] < 2 && stemOf(r.wp) !== ks[0][0]) r.gk = stemOf(r.wp)?.replace(/^./, (c) => c.toUpperCase()) || r.gk;
+  }
+}
+
+// ---- Model peluang: regresi logistik atas tema dan jenis pajak, dipakai untuk simulasi.
+export function fitModel(recs) {
+  if (recs.length < 80) return null;
+  const minN = Math.max(15, Math.round(recs.length * 0.02));
+  const taxes = [...countBy(recs, (r) => r.tax)].sort((a, b) => b[1] - a[1]);
+  const feats = [...THEMES.filter((t) => { const n = recs.filter((r) => t.id in r.th).length; return n >= minN && recs.length - n >= minN; }).map((t) => ({ id: t.id, kind: 'th' })), ...taxes.slice(1).filter(([, n]) => n >= minN).map(([k]) => ({ id: k, kind: 'tax' }))];
+  if (!feats.length) return null;
+  const row = (has) => [1, ...feats.map((f) => +has(f))]; const p = feats.length + 1;
+  const X = recs.map((r) => row((f) => (f.kind === 'th' ? f.id in r.th : r.tax === f.id))); const y = recs.map((r) => +DJP_WIN.has(r.out));
+  let w = new Array(p).fill(0); let cov;
+  for (let it = 0; it < 30; it++) {
+    const H = Array.from({ length: p }, (_, i) => Array.from({ length: p }, (_, j) => (i === j && i ? 0.5 : 0))); const g = w.map((v, i) => (i ? -0.5 * v : 0));
+    for (let n = 0; n < X.length; n++) { const x = X[n]; let z = 0; for (let j = 0; j < p; j++) z += x[j] * w[j]; const mu = 1 / (1 + Math.exp(-z)); const s = mu * (1 - mu); for (let i = 0; i < p; i++) { if (!x[i]) continue; g[i] += y[n] - mu; for (let j = 0; j < p; j++) if (x[j]) H[i][j] += s; } }
+    const [dx, inv] = solve(H, g); cov = inv; w = w.map((v, i) => v + dx[i]); if (Math.max(...dx.map(Math.abs)) < 1e-6) break;
+  }
+  let ok = 0; X.forEach((x, n) => { let z = 0; for (let j = 0; j < p; j++) z += x[j] * w[j]; if ((z > 0) === !!y[n]) ok++; });
+  const pos = y.reduce((a, b) => a + b, 0);
+  return { feats, w, cov, row, baseTax: taxes[0]?.[0], acc: ok / X.length, base: Math.max(pos, y.length - pos) / y.length, coef: feats.map((f, i) => { const b = w[i + 1]; const se = Math.sqrt(Math.max(cov[i + 1][i + 1], 1e-12)); return { ...f, or: Math.exp(b), lo: Math.exp(b - 1.96 * se), hi: Math.exp(b + 1.96 * se), p: pNorm2(b / se) }; }) };
+}
+export function predict(m, themes, tax) {
+  const x = m.row((f) => (f.kind === 'th' ? themes.includes(f.id) : tax === f.id)); let z = 0; let v = 0;
+  for (let i = 0; i < x.length; i++) { z += x[i] * m.w[i]; for (let j = 0; j < x.length; j++) v += x[i] * x[j] * m.cov[i][j]; }
+  const se = Math.sqrt(Math.max(v, 0)); const s = (t) => 1 / (1 + Math.exp(-t)); return { p: s(z), lo: s(z - 1.96 * se), hi: s(z + 1.96 * se) };
+}
