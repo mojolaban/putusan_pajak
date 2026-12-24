@@ -25,7 +25,7 @@ export function columns(host, { cats, series, onClick, tipFn, pct = false }) {
   cats.forEach((c, i) => {
     const cx = L + (W - L - R) * (i + 0.5) / cats.length; let acc = 0;
     const g = s('g', { class: 'col', style: `--d:${i * 45}ms` });
-    series.forEach((se) => { const v = pct ? (tot[i] ? se.vals[i] / tot[i] : 0) : se.vals[i]; if (!v) return; const y1 = y(acc + v); const r = s('rect', { x: cx - bw / 2, y: y1, width: bw, height: Math.max(0, y(acc) - y1 - 1), fill: se.color, rx: 2 }); if (tipFn) bindTip(r, () => tipFn(c, se, i)); g.append(r); acc += v; });
+    series.forEach((se) => { const v = pct ? (tot[i] ? se.vals[i] / tot[i] : 0) : se.vals[i]; if (!v) return; const y1 = y(acc + v); const r = s('rect', { x: cx - bw / 2, y: y1, width: bw, height: Math.max(0, y(acc) - y1 - 1), fill: se.color, rx: 4 }); if (tipFn) bindTip(r, () => tipFn(c, se, i)); g.append(r); acc += v; });
     act(g, onClick && (() => onClick(c)), String(c));
     svg.append(g, s('text', { x: cx, y: H - 8, class: 'ax', 'text-anchor': 'middle' }, String(c)));
   });
@@ -76,7 +76,7 @@ export function heat(host, { rows, cols, cell, onClick }) {
       const td = tr.insertCell(); const v = cell(r, c); if (!v) return;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'hc'; b.style.setProperty('--d', `${Math.min((i + j) * 18, 300)}ms`);
       // skala divergen: merah bata (rendah) ke hijau toska (tinggi), netral di 50%
-      const t = v.p; const col = t >= 0.5 ? `rgba(53,194,168,${0.15 + (t - 0.5) * 1.6})` : `rgba(232,112,95,${0.15 + (0.5 - t) * 1.6})`;
+      const t = v.p; const a = 0.1 + Math.abs(t - 0.5) * 1.7; const col = t >= 0.5 ? `rgba(43,47,126,${a})` : `rgba(229,72,77,${a})`; if (a > 0.55) b.style.color = '#fff';
       b.style.background = col; b.textContent = `${Math.round(t * 100)}`; bindTip(b, `<b>${r.label}</b> × ${c.label}<br>${Math.round(t * 100)}% (${v.k}/${v.n})`);
       b.addEventListener('click', () => onClick(r, c)); td.append(b);
     });
@@ -92,7 +92,7 @@ export function forest(host, { rows, onClick }) {
   const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart' });
   for (const g of [0.25, 0.5, 1, 2, 4].filter((v) => v >= lo && v <= hi)) svg.append(s('line', { x1: x(g), x2: x(g), y1: T - 4, y2: H - 6, class: g === 1 ? 'grid one' : 'grid' }), s('text', { x: x(g), y: 12, class: 'ax', 'text-anchor': 'middle' }, String(g).replace('.', ',')));
   rows.forEach((r, i) => {
-    const cy = T + i * rowH + rowH / 2; const sig = r.p < 0.05; const col = !sig ? '#7d8b93' : r.or > 1 ? '#35c2a8' : '#e8705f';
+    const cy = T + i * rowH + rowH / 2; const sig = r.p < 0.05; const col = !sig ? '#a9aec8' : r.or > 1 ? '#2b2f7e' : '#e5484d';
     const g = s('g', { class: 'frow', style: `--d:${Math.min(i * 40, 400)}ms` }, [
       s('text', { x: L - 12, y: cy + 4, class: 'fl', 'text-anchor': 'end' }, r.label),
       s('line', { x1: x(r.lo), x2: x(r.hi), y1: cy, y2: cy, stroke: col, 'stroke-width': 2, 'stroke-linecap': 'round' }),
@@ -117,8 +117,8 @@ export function scatter(canvas, { xy, color, n, onHover, onClick, dim }) {
   function draw(now) {
     const k = still ? 1 : Math.min(1, (now - t0) / 700); const e = 1 - (1 - k) ** 3;
     ctx.clearRect(0, 0, W, H);
-    for (let i = 0; i < n; i++) { ctx.globalAlpha = dim && dim(i) ? 0.08 : 0.78; ctx.fillStyle = color(i); ctx.beginPath(); ctx.arc(W / 2 + (px[i] - W / 2) * e, H / 2 + (py[i] - H / 2) * e, rad, 0, 6.3); ctx.fill(); }
-    if (hover >= 0) { ctx.globalAlpha = 1; ctx.strokeStyle = '#f3f6f7'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(px[hover], py[hover], rad + 4, 0, 6.3); ctx.stroke(); }
+    for (let i = 0; i < n; i++) { ctx.globalAlpha = dim && dim(i) ? 0.1 : 0.9; ctx.fillStyle = color(i); ctx.beginPath(); ctx.arc(W / 2 + (px[i] - W / 2) * e, H / 2 + (py[i] - H / 2) * e, rad, 0, 6.3); ctx.fill(); }
+    if (hover >= 0) { ctx.globalAlpha = 1; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(px[hover], py[hover], rad + 4, 0, 6.3); ctx.stroke(); }
     if (k < 1) requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);

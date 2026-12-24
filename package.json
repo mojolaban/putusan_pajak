@@ -1,0 +1,10 @@
+{
+  "name": "telaah-putusan",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/app.js --bundle --format=iife --minify --outfile=assets/app.js && esbuild src/worker.js --bundle --format=iife --minify --outfile=assets/worker.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0"
+  }
+}
