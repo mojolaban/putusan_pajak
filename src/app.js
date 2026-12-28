@@ -209,7 +209,7 @@ function ringkasan(view, { recs }) {
       </div></section>
     ${ins.length ? `<section class="card glass insight"><header><h2>${T('insight')}</h2></header><ul>${ins.map((x) => `<li>${x}</li>`).join('')}</ul></section>` : ''}
     ${moneyCard(recs)}
-    <section class="card glass"><header><h2>${T('fl_h')}</h2></header><div id="chFlow" class="scroll"></div><p class="note mt">${T('fl_note')}</p></section>
+    <section class="card glass"><header><h2>${T('fl_h')}</h2></header><div id="chFlow"></div><p class="note mt">${T('fl_note')}</p></section>
     <section class="card glass c7"><header><h2>${T('c_year')}</h2><div class="seg" id="segY"><button type="button" aria-pressed="true" data-m="n">${T('count')}</button><button type="button" aria-pressed="false" data-m="p">${T('share')}</button></div></header><div id="chY"></div>
       <details><summary>${T('more')}</summary><div id="tblY" class="scroll"></div></details></section>
     <section class="card glass c5"><header><h2>${T('c_tax')}</h2></header><div id="chX"></div></section>
@@ -440,19 +440,14 @@ function moneyCard(recs) {
   return `<section class="card glass money"><header><h2>${T('mn_h')}</h2><small>${f.rp(m.tot)} · ${f.n(m.n)} ${T('l_n')}</small></header><div class="ribbon slim">${seg.map(([k, c]) => (m[k] ? `<span style="flex:${m[k]};background:${c}"></span>` : '')).join('')}</div><div class="mrow">${seg.map(([k, c]) => `<div><i style="background:${c}"></i><b>${f.rp(m[k] || null)}</b><span>${T(`mn_${k}`)}</span><small>${f.pct(m[k] / m.tot)} ${T('mn_of')}</small></div>`).join('')}</div><p class="note mt">${T('mn_note')}</p></section>`;
 }
 function drawFlow(host, recs) {
-  if (!host) return; const f = F(); const GC = { tp: '#5b8def', sda: '#17a398', ppn: '#f5b301', pph: '#8f6bd9', formal: '#b0876a', bukti: '#e98a3c', grup: OUT_COLOR.tolak, none: '#b3b8cc' };
-  const taxTop = [...A.countBy(recs, (r) => r.tax ?? T('unknown'))].sort((a, b) => b[1] - a[1]); const keep = new Set(taxTop.slice(0, 5).map((x) => x[0])); const other = st.lang === 'en' ? 'Other' : 'Lainnya';
-  const taxOf = (r) => (keep.has(r.tax ?? T('unknown')) ? r.tax ?? T('unknown') : other);
-  const grpOf = (r) => { const by = {}; for (const [t, c] of Object.entries(r.th)) { const gk = theme(t).g; by[gk] = (by[gk] || 0) + c; } const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0]; return top ? top[0] : 'none'; };
-  const resOf = (r) => (DJP_WIN.has(r.out) ? 'win' : r.out === 'kabul_sebagian' ? 'part' : r.out === 'lain' ? 'na' : 'lose');
-  const RL = { win: [T('k_win'), OUT_COLOR.tolak], part: [T('o_kabul_sebagian'), OUT_COLOR.kabul_sebagian], lose: [T('mn_lose'), OUT_COLOR.kabul_seluruhnya], na: [T('unknown'), OUT_COLOR.lain] };
-  const c1 = new Map(), c2 = new Map(), c3 = new Map(), l1 = new Map(), l2 = new Map(); const inc = (m, k) => m.set(k, (m.get(k) || 0) + 1);
-  for (const r of recs) { const a = taxOf(r), b = grpOf(r), c = resOf(r); inc(c1, a); inc(c2, b); inc(c3, c); inc(l1, `${a}|${b}`); inc(l2, `${b}|${c}`); }
-  const cols = [[...c1].sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ id: `t:${k}`, label: k, color: OUT_COLOR.tolak, v, click: k !== other && k !== T('unknown') ? ['tax', k] : null })),
-    Object.keys(GC).filter((k) => c2.has(k)).map((k) => ({ id: `g:${k}`, label: k === 'none' ? T('fl_none') : GROUPS[k][st.lang], color: GC[k], v: c2.get(k) })),
-    ['win', 'part', 'lose', 'na'].filter((k) => c3.has(k)).map((k) => ({ id: `r:${k}`, label: RL[k][0], color: RL[k][1], v: c3.get(k) }))];
-  const links = [...[...l1].map(([k, v]) => { const [a, b] = k.split('|'); return { s: `t:${a}`, t: `g:${b}`, v, color: GC[b] }; }), ...[...l2].map(([k, v]) => { const [b, c] = k.split('|'); return { s: `g:${b}`, t: `r:${c}`, v, color: RL[c][1] }; })];
-  C.alluvial(host, { cols, links, fmtN: (v) => `${f.n(v)} ${T('l_n')}`, onClick: (n) => setFilter(n.click[0], n.click[1]) });
+  if (!host) return; const f = F();
+  const bucket = (rs) => { const w = rs.filter((r) => DJP_WIN.has(r.out)).length; const p = rs.filter((r) => r.out === 'kabul_sebagian').length; const l = rs.filter((r) => !DJP_WIN.has(r.out) && r.out !== 'kabul_sebagian' && r.out !== 'lain').length; return { n: rs.length || 1, w, p, l, o: rs.length - w - p - l }; };
+  const SEG = [['w', OUT_COLOR.tolak, T('k_win'), st.dark ? '#10133a' : '#fff'], ['p', OUT_COLOR.kabul_sebagian, T('o_kabul_sebagian'), '#1b1f5c'], ['l', OUT_COLOR.kabul_seluruhnya, T('mn_lose'), '#fff'], ['o', OUT_COLOR.lain, T('unknown'), '#1b1f5c']];
+  const bar = (b) => `<span class="ocb">${SEG.map(([k, c, t, tc]) => (b[k] ? `<i style="flex:${b[k]};background:${c};color:${tc}" title="${t}: ${f.n(b[k])} (${f.pct(b[k] / b.n)})">${b[k] / b.n >= 0.1 ? f.pct(b[k] / b.n) : ''}</i>` : '')).join('')}</span>`;
+  const grpOf = (r) => { const by = {}; for (const [t, c] of Object.entries(r.th)) { const gk = theme(t).g; by[gk] = (by[gk] || 0) + c; } const top = Object.entries(by).sort((x, y) => y[1] - x[1])[0]; return top ? top[0] : 'none'; };
+  const taxes = [...A.countBy(recs, (r) => r.tax)].filter(([k]) => k).sort((x, y) => y[1] - x[1]).slice(0, 6);
+  host.innerHTML = `<div class="oc">${taxes.map(([tx, n], i) => { const rs = recs.filter((r) => r.tax === tx); const gs = [...A.countBy(rs, grpOf)].sort((x, y) => y[1] - x[1]).slice(0, 5); return `<details class="ocg"${i === 0 ? ' open' : ''}><summary><span class="ocl"><button type="button" class="linkish" data-tax="${esc(tx)}">${esc(tx)}</button></span><span class="ocn">${f.n(n)}</span>${bar(bucket(rs))}</summary>${gs.map(([gk, gn]) => `<div class="ocr"><span class="ocl">${gk === 'none' ? T('fl_none') : GROUPS[gk][st.lang]}</span><span class="ocn">${f.n(gn)}</span>${bar(bucket(rs.filter((r) => grpOf(r) === gk)))}</div>`).join('')}</details>`; }).join('')}</div><div class="legend">${SEG.slice(0, 3).map(([, c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')}</div>`;
+  $$('[data-tax]', host).forEach((b) => { b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); setFilter('tax', b.dataset.tax); }; });
 }
 function pairsCard(recs) {
   const f = F(); const ps = I.pairs(recs, Math.max(8, Math.round(recs.length * 0.01))).filter((p) => p.p < 0.05).slice(0, 7); if (!ps.length) return '';
@@ -467,18 +462,18 @@ function scanDims() { return ['th', 'tax', 'maj', 'hk', 'kpp', 'gk', 'wp', 'tpm'
 function temuan(view, { recs }) {
   const f = F(); const DC = { th: OUT_COLOR.tolak, tax: '#5b8def', maj: '#17a398', hk: '#8f6bd9', kpp: '#e98a3c', gk: '#f5b301', wp: '#e5484d', tpm: '#b0876a', af: '#58a6c9' };
   const dims = scanDims(); const on = st.tmDims || (st.tmDims = new Set(dims));
-  const all = I.findings(recs, dims, Math.max(8, Math.round(recs.length * 0.012))); const fs = all.filter((x) => on.has(x.dim));
-  const sent = (x) => T('tm_sent').replace('{a}', `<b>${f.pct(x.rate)}</b>`).replace('{n}', f.n(x.n)).replace('{b}', f.pct(x.rest));
-  const card = (x) => `<button type="button" class="fcard" data-d="${x.dim}" data-k="${esc(x.key)}"><span class="ftop"><i style="background:${DC[x.dim]}"></i>${T(`k_${x.dim}`)}<em>${x.diff > 0 ? '+' : ''}${Math.round(x.diff * 100)}</em></span><b>${esc(lab(x.dim, x.key))}</b><span>${sent(x)}</span><span class="cmp" aria-hidden="true"><i style="width:${x.rate * 100}%"></i><u style="left:${x.rest * 100}%"></u></span><small>${T('tm_q')} = ${f.p(x.q)}</small></button>`;
-  let sig = fs.filter((x) => x.q < 0.05); const weak = !sig.length; if (weak) sig = fs.filter((x) => x.p < 0.05); const bad = sig.filter((x) => x.diff < 0).sort((a, b) => a.q - b.q || a.diff - b.diff).slice(0, 8); const good = sig.filter((x) => x.diff > 0).sort((a, b) => a.q - b.q || b.diff - a.diff).slice(0, 8);
+  const fs = I.findings(recs, dims, Math.max(8, Math.round(recs.length * 0.012))).filter((x) => on.has(x.dim));
+  let sig = fs.filter((x) => x.q < 0.05); const weak = !sig.length; if (weak) sig = fs.filter((x) => x.p < 0.05);
+  const sorted = [...sig].sort((a, b) => a.diff - b.diff); const neg = sorted.filter((x) => x.diff < 0).slice(0, 10); const pos = sorted.filter((x) => x.diff > 0).slice(-10).reverse();
+  const mx = Math.max(0.1, ...[...neg, ...pos].map((x) => Math.abs(x.diff)));
+  const row = (x) => `<button type="button" class="dvr" data-d="${x.dim}" data-k="${esc(x.key)}"><span class="dvl"><b>${esc(lab(x.dim, x.key))}</b><small><i style="background:${DC[x.dim]}"></i>${T(`k_${x.dim}`)}, ${f.n(x.n)} ${T('l_n')}</small></span><span class="dvb"><i class="${x.diff < 0 ? 'neg' : 'pos'}" style="width:${Math.abs(x.diff) / mx * 50}%"></i></span><span class="dvv"><b>${x.diff > 0 ? '+' : '−'}${Math.round(Math.abs(x.diff) * 100)} ${T('tm_pts')}</b><small>${f.pct(x.rate)} ${T('tm_vs')} ${f.pct(x.rest)}</small></span></button>`;
   view.replaceChildren(html(`<div class="grid top"><section class="card glass"><header><h2>${T('tm_h')}</h2><small>${f.n(fs.length)} ${T('tm_checked')}</small></header>
       <div class="pick" id="tmDims">${dims.map((d) => `<button type="button" data-v="${d}" aria-pressed="${on.has(d)}"><i class="pdot" style="background:${DC[d]}"></i>${T(`k_${d}`)}</button>`).join('')}</div>
-      <div id="chV" class="scroll mt"></div><p class="note">${T('tm_how')} ${g('pval')}, ${g('ztest')}.</p></section>
-    ${weak && sig.length ? `<section class="card glass"><p class="note">${T('tm_weak')}</p></section>` : ''}<section class="card glass c6"><header><h2>${T('tm_bad')}</h2></header><div class="flist dn">${bad.map(card).join('') || `<p class="note">${T('tm_none')}</p>`}</div></section>
-    <section class="card glass c6"><header><h2>${T('tm_good')}</h2></header><div class="flist upx">${good.map(card).join('') || `<p class="note">${T('tm_none')}</p>`}</div></section></div>`));
-  if (fs.length) C.volcano($('#chV'), { pts: fs.map((x) => ({ x: x.diff, p: x.p, n: x.n, color: DC[x.dim], solid: x.q < 0.05, label: lab(x.dim, x.key), key: x, tip: `<b>${esc(lab(x.dim, x.key))}</b> · ${T(`k_${x.dim}`)}<br>${sent(x)}<br>p = ${f.p(x.p)}, q = ${f.p(x.q)}` })), xl: [T('tm_xl'), T('tm_xr')], yl: T('tm_y'), onClick: (p) => setFilter(p.key.dim, p.key.key) });
+      ${weak && sig.length ? `<p class="note mt">${T('tm_weak')}</p>` : ''}
+      ${neg.length + pos.length ? `<div class="dv mt2"><div class="dvh"><span></span><span><em>← ${T('tm_xl')}</em><em>${T('tm_xr')} →</em></span><span></span></div>${neg.length ? `<h3>${T('tm_bad')}</h3>${neg.map(row).join('')}` : ''}${pos.length ? `<h3>${T('tm_good')}</h3>${pos.map(row).join('')}` : ''}</div>` : `<p class="note mt2">${T('tm_none')}</p>`}
+      <p class="note mt">${T('tm_how')}</p></section></div>`));
   $('#tmDims').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (on.has(b.dataset.v)) on.delete(b.dataset.v); else on.add(b.dataset.v); render(); };
-  $$('.fcard', view).forEach((b) => { const x = fs.find((y) => y.dim === b.dataset.d && String(y.key) === b.dataset.k); b.onclick = () => setFilter(x.dim, x.key); });
+  $$('.dvr', view).forEach((b) => { const x = sig.find((y) => y.dim === b.dataset.d && String(y.key) === b.dataset.k); b.onclick = () => setFilter(x.dim, x.key); });
 }
 function memo(view, { recs, idx }) {
   const f = F(); const w = A.winRate(recs); const all = A.winRate(st.recs); const m = I.money(recs); const full = recs.filter((r) => r.out === 'kabul_seluruhnya').length; const part = recs.filter((r) => r.out === 'kabul_sebagian').length;
