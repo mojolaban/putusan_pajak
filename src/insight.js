@@ -43,6 +43,6 @@ export function themeTrends(recs) {
 // Nilai rupiah menurut hasil. Putusan yang dikabulkan sebagian tidak bisa dipisah otomatis, jadi ditampilkan tersendiri.
 export function money(recs) {
   const o = { win: 0, part: 0, lose: 0, n: 0 };
-  for (const r of recs) { if (!r.val) continue; o.n++; if (DJP_WIN.has(r.out)) o.win += r.val; else if (r.out === 'kabul_sebagian') o.part += r.val; else if (r.out !== 'lain') o.lose += r.val; }
+  for (const r of recs) { if (!r.val) continue; o.n++; if (DJP_WIN.has(r.out)) o.win += r.val; else if (r.out === 'kabul_sebagian') { const a = (r.items || []).filter((x) => x.res === 'tahan').reduce((s, x) => s + x.val, 0); const b = (r.items || []).filter((x) => x.res === 'batal').reduce((s, x) => s + x.val, 0); if (a + b > 0 && a + b <= r.val * 1.05) { o.win += a; o.lose += b; o.part += Math.max(0, r.val - a - b); o.split = (o.split || 0) + 1; } else o.part += r.val; } else if (r.out !== 'lain') o.lose += r.val; }
   o.tot = o.win + o.part + o.lose; return o;
 }

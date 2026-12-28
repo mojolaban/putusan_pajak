@@ -1,7 +1,8 @@
 // Ekstraksi terstruktur dari satu berkas putusan (.md). Murni fungsi, tanpa akses jaringan.
 import { enrich } from './enrich.js';
+import { normalise, fixText } from './clean.js';
 
-export const INDEX_VERSION = 4;
+export const INDEX_VERSION = 5;
 export const OUTCOMES = ['tolak', 'ntd', 'tambah', 'kabul_sebagian', 'kabul_seluruhnya', 'batal', 'lain'];
 export const DJP_WIN = new Set(['tolak', 'ntd', 'tambah']);
 
@@ -137,7 +138,7 @@ const REG_RES = [
 const PASSAGE_RE = /bahwa[^;]{0,200}(?:Majelis\s+(?:berpendapat|berkesimpulan|berkeyakinan|menilai|berketetapan)|menurut\s+(?:pendapat\s+)?Majelis)[^;]{20,520}/gi;
 
 export function extract(name, raw, sig) {
-  const { amar, full } = splitDoc(raw);
+  const sp = splitDoc(raw); const norm = normalise(sp.full); const full = norm.text; const amar = fixText(sp.amar);
   const r = { f: name, sig, ...parseName(name), len: raw.length, amar };
   const lower = full.toLowerCase();
 
@@ -189,6 +190,9 @@ export function extract(name, raw, sig) {
   }
   r.pas = pas.slice(-8);
   if (ps >= 0) r.pokok = full.slice(ps, ps + 500).replace(/\s+/g, ' ');
-  enrich(r, full);
+  enrich(r, full, norm.foot, norm.footText);
+  r.cl = norm.stats;
+  const have = [r.wp, r.no, r.maj, r.hk, r.tax, r.val, r.tgl, r.kpp, r.out !== 'lain' ? 1 : 0, r.pas.length, r.masa].filter(Boolean).length;
+  r.q = Math.round(have / 11 * 100);
   return r;
 }

@@ -1,6 +1,7 @@
 // Merapikan teks putusan hasil konversi PDF menjadi bagian, paragraf, dan tabel yang bisa dibaca.
 import { despace } from './extract.js';
 import { isFooter } from './enrich.js';
+import { normalise } from './clean.js';
 
 const HEAD = [[/^DUDUK\s+PERKARA\s*$/, 'duduk'], [/^PERTIMBANGAN\s+HUKUM\s*$/, 'timbang'], [/^POKOK\s+SENGKETA\s*$/, 'pokok'], [/^M\s?E\s?N\s?G\s?A\s?D\s?I\s?L\s?I\s?:?\s*$/, 'amar']];
 const SUB = [[/Pemohon\s+Banding\s+dalam\s+Surat\s+Banding|Penggugat\s+dalam\s+Surat\s+Gugatan/i, 'dalil_p'], [/Terbanding\s+dalam\s+Surat\s+Uraian\s+Banding|Tergugat\s+dalam\s+Surat\s+Tanggapan/i, 'dalil_t'], [/dalam\s+Surat\s+Bantahan/i, 'bantahan'], [/menyerahkan\s+dokumen|bukti-bukti\s+(?:sebagai|berupa)/i, 'bukti'], [/pendapat\s+(?:Pengadilan\s+Pajak|Majelis)\s+adalah\s+sebagai\s+berikut/i, 'pendapat']];
@@ -11,7 +12,7 @@ const who = (t) => (COURT.test(t) ? 'm' : /menurut\s+Terbanding|Terbanding\s+(?:
 
 export function parseDoc(raw) {
   const ft = raw.search(/^#*\s*FULL TEXT\s*$/im);
-  const src = (ft >= 0 ? raw.slice(raw.indexOf('\n', ft) + 1) : raw.replace(/^---\n[\s\S]*?\n---\n/, '')).split('\n');
+  const src = normalise(ft >= 0 ? raw.slice(raw.indexOf('\n', ft) + 1) : raw.replace(/^---\n[\s\S]*?\n---\n/, '')).text.split('\n');
   const lines = [];
   for (let i = 0; i < src.length; i++) { const l = despace(src[i]).trim(); if (isFooter(l)) { if (src[i + 1] && src[i + 1].trim().length < 60 && !START.test(src[i + 1].trim())) i++; continue; } lines.push(l); }
   let start = lines.findIndex((l, i) => /^PUTUSAN\s*$/.test(l) && /Nomor|PUT/i.test(lines[i + 1] || ''));

@@ -44,6 +44,17 @@ Jawaban bawaan dihitung dengan aturan dan statistik, tanpa model bahasa. Bila te
 
 Keduanya berjalan di perangkat, sehingga isi putusan tetap tidak keluar dari komputer. Pilihan mesin muncul di panel Tanya hanya bila salah satunya terdeteksi.
 
+## Pembersihan teks hasil pindai
+
+Sebelum dianalisis, tiap putusan melewati `src/clean.js`:
+
+1. Baris sampah (cap, kode pos, sisa pindai) dan catatan kaki halaman dibuang.
+2. Huruf yang terpisah spasi disatukan, dan angka yang terpotong spasi dirapikan.
+3. Salah baca huruf yang lazim diperbaiki dengan daftar aturan (misalnya "han" menjadi "hari", "mi" menjadi "ini").
+4. Kata langka yang hanya berbeda satu huruf rawan tertukar dari kata yang sering muncul di putusan yang sama dianggap salah baca dan diperbaiki (misalnya "penqadilan" menjadi "pengadilan").
+
+Setelah itu teks dipilah menjadi bagian (identitas, duduk perkara, pertimbangan, pokok sengketa, amar). Kalimat di bagian pendapat majelis dianggap milik majelis kecuali yang mengutip para pihak. Bila majelis menyebut hasil per butir koreksi, hasil itu dicatat terpisah. Tiap putusan mendapat nilai mutu baca, dan halaman Ringkasan menampilkan kelengkapan tiap butir.
+
 ## Batasan yang perlu diketahui
 
 - Amar dan jenis pajak dibaca dengan aturan teks. Putusan yang amarnya tidak terbaca diberi label "Tidak terbaca" dan tetap dihitung.

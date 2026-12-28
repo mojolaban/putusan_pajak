@@ -26,10 +26,11 @@ export const isFooter = (l) => FOOT.test(l);
 const FOREIGN = /\b((?:[A-Z][A-Za-z&\-]+\.?\s){1,4}(?:GmbH|Pte\.? ?Ltd\.?|Co\.,? ?Ltd\.?|Sdn\.? ?Bhd\.?|Ltd\.?|Inc\.?|B\.V\.|N\.V\.|Corporation|Corp\.?|Limited|LLC|AG|S\.A\.|PLC|K\.K\.))(?![A-Za-z])/g;
 const GEN = new Set('terbanding pemohon banding bahwa dengan oleh kepada dari dan atau pada pendirian entrepreneur perusahaan pihak yaitu adalah antara serta'.split(' '));
 
-export function enrich(r, full) {
+export function enrich(r, full, foot = [], footText = '') {
   const lines = full.split('\n');
   // Nama Wajib Pajak: baris setelah catatan kaki halaman paling konsisten, lalu kepala surat, lalu "atas nama".
-  const vote = new Map(); const add = (n, w) => { n = cleanName(n); if (n.length < 4 || n.length > 70 || /^\d|halaman|putusan|nomor/i.test(n)) return; const k = nameKey(n); const o = vote.get(k) || vote.set(k, { n: 0, names: new Map() }).get(k); o.n += w; o.names.set(n, (o.names.get(n) || 0) + 1); };
+  const vote = new Map(); const add = (n, w) => { n = cleanName(n); if (n.length < 4 || n.length > 70 || /^\d|halaman|putusan|nomor|^(nama|npwp|alamat)\b/i.test(n)) return; const k = nameKey(n); const o = vote.get(k) || vote.set(k, { n: 0, names: new Map() }).get(k); o.n += w; o.names.set(n, (o.names.get(n) || 0) + 1); };
+  for (const n of foot) if (/^\s*(PT|CV|BUT|Koperasi|Perum|Yayasan|[A-Z])/.test(n)) add(n, 1);
   for (let i = 0; i < lines.length - 1; i++) if (isFooter(lines[i]) && /^\s*(PT|CV|BUT|Koperasi|Perum|Yayasan|[A-Z])/.test(lines[i + 1]) && !/^(Menimbang|bahwa)/i.test(lines[i + 1])) add(lines[i + 1], 1);
   const head = full.match(/Mengenai\s+(?:banding|gugatan)\s+da\w+\s*:?\s*\n([^\n]{4,70})\n/i); if (head) add(head[1], 3);
   for (const m of despace(full.slice(0, 30000)).matchAll(/atas\s+nama\s*:?\s*((?:PT|CV|BUT)\.?\s?[^,\n;]{3,60}?)\s*,?\s*NPWP/gi)) add(m[1], 2);
@@ -38,7 +39,7 @@ export function enrich(r, full) {
   if (r.wp && /^PT[A-Z]{6,}$/.test(r.wp.replace(/\s/g, '')) && !/\s\S+\s/.test(r.wp)) r.wp = r.wp.replace(/^PT\s?/, 'PT ');
 
   const np = despace(full.slice(0, 40000)).match(/\b(\d{2})\s?\.\s?(\d{3})\s?\.\s?(\d{3})\s?\.\s?(\d)\s?-\s?(\d{3})\s?\.\s?(\d{3})\b/); if (np) r.npwp = np.slice(1, 5).join('');
-  const put = [...full.matchAll(/PUT-?\s*[O0]?\s?(\d[\d ]{4,7})\.\s?(\d{2})\/(\d{4})\/[Pp][Pp]\/M\.?\s?([IVXL]{1,5}\s?[AB]?)\s*Tahun\s+(\d{4})\b/g)];
+  const put = [...`${full}\n${footText}`.matchAll(/PUT-?\s*[O0]?\s?(\d[\d ]{4,7})\.\s?(\d{2})\/(\d{4})\/[Pp][Pp]\/M\.?\s?([IVXL]{1,5}\s?[AB]?)\s*Tahun\s+(\d{4})\b/g)];
   if (put.length) { const c = new Map(); for (const m of put) { const k = [m[1].replace(/\s/g, '').padStart(6, '0').slice(-6), m[2], m[3], m[4].replace(/\s/g, ''), m[5]].join('|'); c.set(k, (c.get(k) || 0) + 1); } const [no, kode, yreg, maj, yr] = [...c].sort((a, b) => b[1] - a[1])[0][0].split('|'); Object.assign(r, { no, kode, yreg: +yreg, maj, yr: +yr }); }
 
   const tail = despace(full.slice(-9000));
@@ -79,6 +80,16 @@ export function enrich(r, full) {
   const lead = (s) => { const k = s.search(/(?:bahwa\s+)?(?:selanjutnya\s+)?(?:menurut\s+(?:pendapat\s+)?)?(?:Majelis|Pengadilan\s+Pajak)\s+(?:ber(?:pendapat|kesimpulan|keyakinan)|menilai|meyakini)/i); return k > 100 ? s.slice(k) : s; };
   const court = uniq(sent.filter((s) => COURT.test(s) && !/kuasa\s+Pasal\s+80/i.test(s)).map(lead));
   r.pas = court.slice(-10);
+  // Zona pendapat majelis: dari penanda pendapat sampai MENGADILI. Kalimat di zona ini milik majelis, kecuali yang mengutip para pihak.
+  const zs = [...body.matchAll(/pendapat\s+(?:Pengadilan\s+Pajak|Majelis)\s+adalah\s+sebagai\s+berikut|Menimbang,?\s+bahwa\s+(?:atas|terhadap)\s+(?:sengketa|koreksi)[^;]{0,160}Majelis/gi)].pop()?.index ?? body.search(/POKOK\s+SENGKETA/);
+  const ze = body.search(/M\s?E\s?N\s?G\s?A\s?D\s?I\s?L\s?I\s?:/); const zone = zs >= 0 ? body.slice(zs, ze > zs ? ze : undefined) : '';
+  const zsent = zone.split(/;\s+/).map(one).filter((s) => s.length > 50 && s.length < 900);
+  const own = zsent.filter((s) => !/^(?:bahwa\s+)?(?:selanjutnya\s+)?(?:menurut\s+)?(?:Terbanding|Pemohon\s+Banding|Penggugat|Tergugat)\b/i.test(s) && !/kuasa\s+Pasal\s+80/i.test(s) && /dipertahankan|berkesimpulan|berpendapat|terbukti|tidak\s+sesuai|dikabulkan|ditolak|dibatalkan|meyakini|berkeyakinan/i.test(s) && (s.match(/\d/g) || []).length < s.length * 0.16 && !/adalah\s+sebagai\s+berikut\s*:/i.test(s.slice(0, 90))).map(lead);
+  for (const s of uniq(own)) if (!court.includes(s)) court.push(s);
+  r.zone = zone ? 1 : 0;
+  const items = new Map();
+  for (const s of zsent) for (const m of s.matchAll(/koreksi\s+(?:positif\s+|negatif\s+)?(?:Terbanding\s+)?(?:atas\s+|berupa\s+)?([^;]{4,110}?)\s+(?:sebesar|sejumlah)\s+Rp\.?\s?([\d.]{5,}(?:,\d\d)?)[^;]{0,260}?(tidak\s+dapat\s+dipertahankan|tetap\s+dipertahankan|harus\s+dibatalkan|dibatalkan|dapat\s+dipertahankan|dipertahankan)/gi)) { const v = amounts(m[2])[0]; if (!v) continue; const res = /tidak|batal/i.test(m[3]) ? 'batal' : 'tahan'; items.set(`${Math.round(v)}`, { name: one(m[1]).replace(/^(?:yang|dan)\s+/i, '').slice(0, 90), val: v, res }); }
+  r.items = [...items.values()].slice(0, 12);
   const lowc = court.join(' ').toLowerCase(); r.rs = REASONS.filter((x) => x.k.some((p) => lowc.includes(p))).map((x) => x.id);
   const fin = court.filter((s) => /berkesimpulan|tidak dapat dipertahankan|tetap dipertahankan|dapat dipertahankan|dikabulkan|ditolak|harus dibatalkan/i.test(s));
   const pick = (re, n) => uniq(sent.filter((s) => re.test(s))).slice(0, n).map((s) => s.slice(0, 460));

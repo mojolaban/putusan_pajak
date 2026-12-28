@@ -166,6 +166,7 @@ function render() {
   if (!st.recs.length) return landing(view);
   ({ ringkasan, temuan, tema, grup, majelis, peta, inferensi, regulasi, putusan, memo, glosarium })[st.view](view, filtered());
   $$('[data-out]', view).forEach((b) => { b.onclick = () => setFilter('out', b.dataset.out); });
+  annotate(view);
 }
 function landing(view) {
   const li = (d, k) => `<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><div><b>${T(`${k}_h`)}</b><span>${T(`${k}_p`)}</span></div></li>`;
@@ -211,6 +212,7 @@ function ringkasan(view, { recs }) {
       <details><summary>${T('more')}</summary><div id="tblY" class="scroll"></div></details></section>
     <section class="card glass c5"><header><h2>${T('c_tax')}</h2></header><div id="chX"></div></section>
     <section class="card glass"><header><h2>${T('c_top')}</h2><button type="button" class="linkish" id="toTema">${T('nav_tema')}</button></header><div id="chT"></div></section>
+    ${qualityCard(recs)}
   </div>`));
   countUp($('#k1'), recs.length, (v) => f.n(Math.round(v))); countUp($('#k2'), w.p, (v) => f.pct(v, 1)); countUp($('#k3'), recs.length ? full / recs.length : 0, (v) => f.pct(v, 1));
   $('#rib').replaceChildren(...pr.map((o) => { const b = document.createElement('button'); b.type = 'button'; b.style.flex = mix.get(o); b.style.background = OUT_COLOR[o]; b.setAttribute('aria-label', `${T(`o_${o}`)} ${f.pct(mix.get(o) / recs.length, 1)}`); C.bindTip(b, `<b>${T(`o_${o}`)}</b><br>${f.n(mix.get(o))} (${f.pct(mix.get(o) / recs.length, 1)})`); b.onclick = () => setFilter('out', o); return b; }));
@@ -356,21 +358,21 @@ function openRuling(i) {
   const block = (title, arr) => (arr?.length ? `<section><h3>${title}</h3>${arr.map((p) => `<p class="pas">${esc(p)}</p>`).join('')}</section>` : '');
   host.replaceChildren(html(`<div class="rd-scrim" data-close></div><div class="rd glass" role="dialog" aria-modal="true" aria-label="${esc(putNo(r))}">
     <header class="rd-top"><div><h2>${esc(putNo(r))}</h2><p>${esc(r.wp ?? '')}${r.gk ? ` <span class="tag">Grup ${esc(r.gk)}</span>` : ''}</p></div><span class="otag" style="--c:${OUT_COLOR[r.out]}">${T(`o_${r.out}`)}</span><button type="button" class="pill ghost sm" data-close>${T('close')}</button></header>
-    <div class="rd-body"><aside class="rd-side"><div class="facts">${fact(T('k_tax'), esc(r.tax))}${fact(T('d_ty'), esc(r.masa || r.ty))}${fact(g('nilai', T('d_val')), r.val ? f.rp(r.val) : '')}${fact(T('d_tgl'), esc(r.tgl))}${fact(T('d_kpp'), esc(r.kpp))}${fact(`${g('majelis', T('d_maj'))} ${esc(r.maj || '')}`, [r.hk, ...(r.ha || [])].filter(Boolean).map(esc).join('<br>'))}${fact(T('d_aff'), (r.af || []).map(esc).join('<br>'))}</div><nav id="rdToc" aria-label="${T('d_toc')}"></nav></aside>
+    <div class="rd-body"><aside class="rd-side"><div class="facts">${fact(T('k_tax'), esc(r.tax))}${fact(T('d_ty'), esc(r.masa || r.ty))}${fact(g('nilai', T('d_val')), r.val ? f.rp(r.val) : '')}${fact(T('d_tgl'), esc(r.tgl))}${fact(T('d_kpp'), esc(r.kpp))}${fact(`${g('majelis', T('d_maj'))} ${esc(r.maj || '')}`, [r.hk, ...(r.ha || [])].filter(Boolean).map(esc).join('<br>'))}${fact(T('d_aff'), (r.af || []).map(esc).join('<br>'))}${fact(T('qd_one'), `${r.q ?? '–'}%${r.cl ? `<br><small>${F().n(r.cl.rule + r.cl.auto)} ${T('qd_fix')} · ${F().n(r.cl.junk)} ${T('qd_junk')}</small>` : ''}`)}</div><nav id="rdToc" aria-label="${T('d_toc')}"></nav></aside>
       <div class="rd-main"><div class="rd-tools"><div class="seg" id="rdTab"><button type="button" data-t="sum" aria-pressed="true">${T('d_sum')}</button><button type="button" data-t="clean" aria-pressed="false">${T('d_clean')}</button><button type="button" data-t="raw" aria-pressed="false">${T('d_raw')}</button></div><span id="rdX" hidden><label class="chk"><input type="checkbox" id="rdOnly"> ${T('d_only')}</label><input type="search" id="rdFind" placeholder="${T('d_find')}" aria-label="${T('d_find')}"></span></div>
         <article id="rdArt"></article></div></div></div>`));
   host.hidden = false; document.body.classList.add('modal'); $('[data-close].pill', host).focus();
   $$('[data-close]', host).forEach((b) => { b.onclick = closeReader; });
   const art = $('#rdArt'); let doc = null; let raw = null;
   const sumView = () => { $('#rdX').hidden = true; $('#rdToc').replaceChildren();
-    art.innerHTML = `<p class="note">${T('d_auto')}</p>${r.pokok ? `<section><h3>${T('d_pokok')}</h3><p class="pas">${esc(r.pokok)}</p></section>` : ''}${block(T('sum_t'), r.sum?.t)}${block(T('sum_p'), r.sum?.p)}${block(T('sum_m'), r.sum?.m)}
+    art.innerHTML = `<p class="note">${T('d_auto')}</p>${r.pokok ? `<section><h3>${T('d_pokok')}</h3><p class="pas">${esc(r.pokok)}</p></section>` : ''}${block(T('sum_t'), r.sum?.t)}${block(T('sum_p'), r.sum?.p)}${block(T('sum_m'), r.sum?.m)}${(r.items || []).length ? `<section><h3>${T('it_h')}</h3><div class="scroll"><table class="rt"><tbody>${r.items.map((x) => `<tr><td>${esc(x.name)}</td><td class="num">${f.rp(x.val)}</td><td><span class="tag big" style="background:${x.res === 'tahan' ? 'rgba(43,47,126,.14)' : 'rgba(229,72,77,.16)'}">${T(x.res === 'tahan' ? 'it_keep' : 'it_drop')}</span></td></tr>`).join('')}</tbody></table></div></section>` : ''}
       ${(r.rs || []).length ? `<section><h3>${T('d_rs')}</h3><p>${r.rs.map((x) => `<span class="tag big">${rl(x)}</span>`).join(' ')}</p></section>` : ''}
       <section><h3>${g('amar', T('d_amar'))}</h3><div class="amar">${esc(r.amar) || T('d_none')}</div></section>
       <section><h3>${T('k_th')}</h3><p>${Object.keys(r.th).map((t) => `<span class="tag big">${tl(t)}</span>`).join(' ') || '–'}</p></section>
       <section><h3>${T('d_regs')}</h3><ul class="reglist">${Object.entries(r.regs).slice(0, 14).map(([k, n]) => `<li><b>${esc(k)}</b> <small>×${n}</small><span>${esc(regTitle(k, st.lang))}</span></li>`).join('') || `<li>${T('d_none')}</li>`}</ul></section>
       ${serial.length ? `<section><h3>${g('seri', T('d_serial'))}</h3><p>${serial.slice(0, 14).map((n) => `<button type="button" class="linkish" data-sim="${n}">${esc(putNo(st.recs[n]))}</button> <span class="tag">${esc(st.recs[n].masa || '')} · ${T(`o_${st.recs[n].out}`)}</span>`).join('<br>')}</p></section>` : ''}
       <section><h3>${T('d_sim')}</h3><p>${sim.map(([s, n]) => `<button type="button" class="linkish" data-sim="${n}">${esc(putNo(st.recs[n]))}</button> <span class="tag">${esc(st.recs[n].wp || '')} · ${T(`o_${st.recs[n].out}`)}</span> <small>${f.pct(s)}</small>`).join('<br>') || T('d_none')}</p></section>`;
-    $$('[data-sim]', art).forEach((b) => { b.onclick = () => openRuling(+b.dataset.sim); }); };
+    $$('[data-sim]', art).forEach((b) => { b.onclick = () => openRuling(+b.dataset.sim); }); annotate(art); };
   const load = async () => { if (raw != null) return true; const file = st.files.get(r.f); if (!file) { art.innerHTML = `<p class="note">${T('d_need')}</p><p><button type="button" class="pill" id="rdPick">${T('reconnect')}</button></p>`; $('#rdPick').onclick = () => { closeReader(); pickFolder(); }; return false; } raw = await file.text(); doc = parseDoc(raw); return true; };
   const cleanView = async () => { if (!(await load())) return; $('#rdX').hidden = false; const only = $('#rdOnly').checked; const q = $('#rdFind').value.trim().toLowerCase();
     const mark = (t) => { const e = esc(t); if (q.length < 3) return e; const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'); return e.replace(re, (m) => `<mark>${m}</mark>`); };
@@ -392,7 +394,7 @@ function say(cls, h) { const m = document.createElement('div'); m.className = `m
 async function ask(q) {
   if (!q.trim() || !st.chat) return; $('#chatSug').hidden = true; say('u', esc(q)); $('#chatIn').value = '';
   let a; try { a = st.chat(q); } catch (e) { a = { html: `<p>${esc(String(e.message || e))}</p>`, facts: '' }; }
-  const m = say('a', a.html);
+  const m = say('a', a.html); annotate(m);
   $$('[data-open]', m).forEach((b) => { b.onclick = () => { toggleChat(false); openRuling(+b.dataset.open); }; });
   $$('[data-filter]', m).forEach((b) => { b.onclick = () => { resetFilters(JSON.parse(b.dataset.filter)); toggleChat(false); go('putusan'); }; });
   const eng = $('#engine').value;
@@ -413,7 +415,7 @@ document.addEventListener('pointermove', (e) => { const c = e.target.closest?.('
 $('#btnFolder').onclick = pickFolder;
 $('#dirInput').onchange = (e) => ingest([...e.target.files]);
 $('#btnLang').onclick = () => { st.lang = st.lang === 'id' ? 'en' : 'id'; localStorage.setItem('lang', st.lang); chrome(); render(); };
-$('#btnWipe').onclick = async () => { await DB.wipe(); st.recs = []; st.files = new Map(); st.demo = false; st.dir = null; resetFilters(); $('#chatLog').replaceChildren(); toggleChat(false); chrome(); render(); scrollTo(0, 0); };
+$('#btnWipe').onclick = async () => { await DB.wipe(); st.view = 'ringkasan'; st.recs = []; st.files = new Map(); st.demo = false; st.dir = null; resetFilters(); $('#chatLog').replaceChildren(); toggleChat(false); chrome(); render(); scrollTo(0, 0); };
 $('#btnExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ v: INDEX_VERSION, recs: st.recs })], { type: 'application/json' })); a.download = '_indeks_putusan.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
 $('#gsearch').onsubmit = (e) => { e.preventDefault(); st.q = $('#gq').value; cache = null; st.page = 0; go('putusan'); };
 $('#btnCmd').onclick = () => openCmd();
@@ -515,3 +517,24 @@ function drawCmd() {
 }
 function openCmd() { cmdAll = cmdItems(); cmdSel = 0; $('#cmd').hidden = false; $('#cmdIn').value = ''; $('#cmdIn').placeholder = T('cmd_ph'); drawCmd(); $('#cmdIn').focus(); $('#cmdIn').oninput = () => { cmdSel = 0; drawCmd(); }; $('#cmdIn').onkeydown = (e) => { if (e.key === 'ArrowDown') { e.preventDefault(); cmdSel = Math.min(cmdSel + 1, cmdShown.length - 1); drawCmd(); } else if (e.key === 'ArrowUp') { e.preventDefault(); cmdSel = Math.max(cmdSel - 1, 0); drawCmd(); } else if (e.key === 'Enter' && cmdShown[cmdSel]) { e.preventDefault(); const x = cmdShown[cmdSel]; closeCmd(); x.run(); } }; $('[data-x]', $('#cmd')).onclick = closeCmd; }
 function closeCmd() { $('#cmd').hidden = true; }
+
+// ---------- mutu hasil baca dan keterangan istilah otomatis ----------
+function qualityCard(recs) {
+  const f = F(); const n = recs.length || 1; const rows = [['wp', (r) => r.wp], ['out', (r) => r.out !== 'lain'], ['val', (r) => r.val], ['hk', (r) => r.hk], ['tgl', (r) => r.tgl], ['kpp', (r) => r.kpp], ['masa', (r) => r.masa], ['zone', (r) => r.zone]];
+  const avg = recs.reduce((a, r) => a + (r.q || 0), 0) / n; const fix = recs.reduce((a, r) => a + (r.cl ? r.cl.rule + r.cl.auto : 0), 0); const jk = recs.reduce((a, r) => a + (r.cl ? r.cl.junk : 0), 0);
+  return `<section class="card glass"><details><summary>${T('qd_h')}: ${f.pct(avg / 100)}</summary><p class="note mt">${T('qd_note')} ${f.n(fix)} ${T('qd_fix')}, ${f.n(jk)} ${T('qd_junk')}.</p><div class="rlist">${rows.map(([k, fn]) => { const c = recs.filter(fn).length; return `<div class="rrow"><span class="rk">${T(`qd_${k}`)}</span><span class="rt"></span><span class="rb"><i style="width:${c / n * 100}%"></i></span><span class="rn">${f.pct(c / n)}</span></div>`; }).join('')}</div></details></section>`;
+}
+const ALIAS = { id: [['selang 95%', 'ci'], ['harga transfer', 'tp'], ['transfer pricing', 'tp'], ['putusan berseri', 'seri'], ['afiliasi', 'hi'], ['q =', 'q'], ['mutu hasil baca', 'mutu'], ['kantor pajak', 'kpp'], ['pajak masukan', 'pm'], ['dipertahankan', 'dipertahankan'], ['bertahan', 'dipertahankan']], en: [['95% interval', 'ci'], ['upheld', 'dipertahankan'], ['q =', 'q'], ['serial rulings', 'seri'], ['affiliates', 'hi']] };
+function annotate(root) {
+  if (st.greLang !== st.lang) {
+    const map = new Map(); for (const k of Object.keys(GLOSS)) { const t = gl(k, st.lang).t; map.set(t.replace(/\s*\(.*\)/, '').toLowerCase(), k); const ab = t.match(/\(([^)]+)\)/); if (ab) map.set(ab[1].toLowerCase(), k); }
+    for (const [a, k] of ALIAS[st.lang]) map.set(a, k);
+    st.gmap = map; st.gre = new RegExp(`(?<![\\w-])(${[...map.keys()].sort((a, b) => b.length - a.length).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\w-])`, 'i'); st.greLang = st.lang;
+  }
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest('.g, button, a, input, select, textarea, svg, pre, h1, label, summary, .full, .amar, .par, .tag, nav') || n.nodeValue.trim().length < 3 ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+  const nodes = []; while (w.nextNode()) nodes.push(w.currentNode); const used = new Map(); let count = 0;
+  for (const n of nodes) {
+    if (count > 80) break; const m = st.gre.exec(n.nodeValue); if (!m) continue; const k = st.gmap.get(m[1].toLowerCase()); const scope = n.parentElement.closest('.card, section, .msg') || root; const seen = used.get(scope) || used.set(scope, new Set()).get(scope); if (seen.has(k)) continue; seen.add(k);
+    const r = n.splitText(m.index); r.splitText(m[1].length); const sp = document.createElement('span'); sp.className = 'g'; sp.tabIndex = 0; sp.dataset.g = k; sp.textContent = r.nodeValue; r.replaceWith(sp); count++;
+  }
+}
