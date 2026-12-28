@@ -76,7 +76,8 @@ export function enrich(r, full) {
   const body = lines.filter((l, i) => !isFooter(l) && !(i && isFooter(lines[i - 1]) && l.length < 60)).join(' ');
   const sent = body.split(/;\s+/).map(one).filter((s) => s.length > 60 && s.length < 900);
   const seen = new Set(); const uniq = (arr) => arr.filter((s) => { const k = s.slice(0, 70).toLowerCase().replace(/[^a-z]/g, ''); if (seen.has(k)) return false; seen.add(k); return true; });
-  const court = uniq(sent.filter((s) => COURT.test(s) && !/kuasa\s+Pasal\s+80/i.test(s)));
+  const lead = (s) => { const k = s.search(/(?:bahwa\s+)?(?:selanjutnya\s+)?(?:menurut\s+(?:pendapat\s+)?)?(?:Majelis|Pengadilan\s+Pajak)\s+(?:ber(?:pendapat|kesimpulan|keyakinan)|menilai|meyakini)/i); return k > 100 ? s.slice(k) : s; };
+  const court = uniq(sent.filter((s) => COURT.test(s) && !/kuasa\s+Pasal\s+80/i.test(s)).map(lead));
   r.pas = court.slice(-10);
   const lowc = court.join(' ').toLowerCase(); r.rs = REASONS.filter((x) => x.k.some((p) => lowc.includes(p))).map((x) => x.id);
   const fin = court.filter((s) => /berkesimpulan|tidak dapat dipertahankan|tetap dipertahankan|dapat dipertahankan|dikabulkan|ditolak|harus dibatalkan/i.test(s));

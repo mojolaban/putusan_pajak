@@ -1,7 +1,7 @@
 // Ekstraksi terstruktur dari satu berkas putusan (.md). Murni fungsi, tanpa akses jaringan.
 import { enrich } from './enrich.js';
 
-export const INDEX_VERSION = 3;
+export const INDEX_VERSION = 4;
 export const OUTCOMES = ['tolak', 'ntd', 'tambah', 'kabul_sebagian', 'kabul_seluruhnya', 'batal', 'lain'];
 export const DJP_WIN = new Set(['tolak', 'ntd', 'tambah']);
 

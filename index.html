@@ -26,6 +26,7 @@
   <header class="bar">
     <a class="brand only-empty" href="./"><span class="mark" aria-hidden="true"></span><span class="word">Telaah<b>Putusan</b></span></a>
     <div class="titles"><h1 id="pageTitle"></h1><p id="pageSub"></p></div>
+    <button type="button" id="btnCmd" class="pill ghost sm kbd" data-t="cmd_hint" aria-label="Palet perintah">Ctrl K</button>
     <form id="gsearch" role="search" autocomplete="off"><input id="gq" type="search" aria-label="Cari putusan"></form>
     <span id="demoBadge" class="badge" hidden data-t="demo_badge">Data contoh fiktif</span>
     <button type="button" id="chatToggle" class="pill ask" hidden><span class="orb" aria-hidden="true"></span><span data-t="chat">Tanya</span></button>
@@ -36,6 +37,7 @@
   <footer class="foot">© 2026 Yayan Puji R.</footer>
 </div>
 <div id="reader" hidden></div>
+<div id="cmd" class="cmd" hidden><div class="scrim" data-x></div><div class="cmd-box glass" role="dialog" aria-modal="true" aria-label="Palet perintah"><input type="search" id="cmdIn" aria-label="Cari"><div id="cmdList" role="listbox"></div></div></div>
 <div id="chatScrim" class="scrim" hidden></div>
 <section id="chat" class="chat" hidden aria-label="Tanya">
   <header class="chat-top"><strong data-t="chat">Tanya</strong><select id="engine" aria-label="Mesin jawaban" hidden></select><button type="button" id="chatClose" class="pill ghost sm" data-t="close">Tutup</button></header>

@@ -16,20 +16,24 @@ Peramban yang didukung penuh: Edge dan Chrome versi baru. Peramban lain tetap bi
 
 | Bagian | Isi |
 | --- | --- |
-| Ringkasan | Jumlah putusan, komposisi amar, tren per tahun, tema dan jenis pajak |
+| Ringkasan | Jumlah putusan, komposisi amar, hasil menurut nilai rupiah, alur perkara dari jenis pajak ke hasil, tren per tahun |
+| Temuan | Semua tema, hakim, majelis, kantor pajak, grup, dan Wajib Pajak dibandingkan dengan putusan lain, lalu diurutkan menurut kekuatan buktinya (dengan koreksi Benjamini-Hochberg) |
 | Tema sengketa | 30 tema dalam tujuh kelompok, termasuk kelompok grup usaha, metode harga transfer, dan peta panas tema per jenis pajak |
 | Grup usaha | Wajib Pajak, dugaan grup usaha, afiliasi luar negeri yang disebut, dan putusan berseri |
 | Majelis dan hakim | Kecenderungan per majelis, per hakim, dan per kantor pajak asal sengketa, lengkap dengan selang kepercayaan |
 | Peta putusan | Pengelompokan otomatis menurut kemiripan isi, dengan nama kelompok dan tiga cara pewarnaan |
-| Peluang dan pola | Simulasi peluang koreksi bertahan, tema yang menaikkan atau menurunkan peluang, dan alasan yang dipakai majelis |
+| Peluang dan pola | Simulasi peluang koreksi bertahan, tema dan kombinasi tema yang menggeser peluang, tren per tema, dan alasan yang dipakai majelis |
 | Regulasi | Aturan yang dikutip beserta judulnya, dan perkembangan sesudahnya dari sumber terbuka |
 | Daftar putusan | Pencarian dan pembaca putusan: ringkasan otomatis, teks rapi berdaftar isi, dan teks asli |
+| Memo | Ringkasan tertulis untuk filter yang aktif, bisa dicetak atau disalin |
 | Glosarium | Arti istilah hukum, pajak, dan statistik. Istilah bergaris titik-titik di seluruh situs bisa disorot untuk melihat artinya |
 | Tanya | Pertanyaan berbahasa Indonesia atau Inggris tentang angka, hakim, majelis, Wajib Pajak, grup, alasan, aturan, dan isi putusan |
 
 Dari tiap putusan dibaca: nomor, majelis dan susunan hakim, Wajib Pajak dan NPWP (untuk menyatukan putusan berseri), kantor pajak, jenis pajak, masa pajak, nilai sengketa, afiliasi, regulasi yang dikutip, kalimat pendapat majelis, dan alasan yang dipakai.
 
 Tema dan frasa kuncinya ada di `src/extract.js`, alasan majelis di `src/enrich.js`, judul regulasi di `src/regtitles.js`, dan glosarium di `src/gloss.js`. Setelah mengubahnya, bangun ulang. Jika cara ekstraksi berubah, naikkan `INDEX_VERSION` agar semua berkas diolah ulang.
+
+Tekan Ctrl+K untuk melompat ke halaman, tema, hakim, Wajib Pajak, atau nomor putusan.
 
 ## Mesin AI di perangkat (opsional)
 

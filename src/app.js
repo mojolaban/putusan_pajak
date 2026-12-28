@@ -12,13 +12,14 @@ import { regTitle } from './regtitles.js';
 import { parseDoc } from './reader.js';
 import { vals, match } from './dims.js';
 import { detectEngines, aiAnswer } from './ai.js';
+import * as I from './insight.js';
 
 const $ = (q, el = document) => el.querySelector(q);
 const $$ = (q, el = document) => [...el.querySelectorAll(q)];
 const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const PALETTE = ['#ffd24a', '#7fb2ff', '#5fe0c9', '#ff8e8a', '#c9b6ff', '#9fe37a', '#ffb86b', '#8ad8ff', '#f5a3d0', '#e6e98a', '#b3c0ff', '#7df0b0'];
 const TAXCOL = ['#7fb2ff', '#ffd24a', '#5fe0c9', '#ff8e8a', '#c9b6ff', '#9fe37a', '#ffb86b'];
-const ICON = { ringkasan: '<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/>', tema: '<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5"/>', grup: '<path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6M2 20h20"/>', majelis: '<path d="M12 3v18M5 7h14M5 7l-3 7a3.500 3.500 0 006 0zM19 7l-3 7a3.500 3.500 0 006 0zM8 21h8"/>', peta: '<path d="M4 4v16h16"/><circle cx="9" cy="14" r="1.4"/><circle cx="13" cy="9" r="1.4"/><circle cx="17" cy="12" r="1.4"/><circle cx="18" cy="6" r="1.4"/>', inferensi: '<path d="M4 18l5-6 4 3 7-9M15 6h5v5"/>', regulasi: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/>', putusan: '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>', glosarium: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 114 2c-1 .700-1.500 1.200-1.500 2.500M12 17.500v.100"/>' };
+const ICON = { temuan: '<path d="M12 3l2.600 5.600 6.100.700-4.500 4.200 1.200 6-5.400-3-5.400 3 1.200-6L3.300 9.300l6.100-.700z"/>', memo: '<path d="M6 3h9l4 4v14H6zM9 9h6M9 13h7M9 17h4"/>', ringkasan: '<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/>', tema: '<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5"/>', grup: '<path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6M2 20h20"/>', majelis: '<path d="M12 3v18M5 7h14M5 7l-3 7a3.500 3.500 0 006 0zM19 7l-3 7a3.500 3.500 0 006 0zM8 21h8"/>', peta: '<path d="M4 4v16h16"/><circle cx="9" cy="14" r="1.4"/><circle cx="13" cy="9" r="1.4"/><circle cx="17" cy="12" r="1.4"/><circle cx="18" cy="6" r="1.4"/>', inferensi: '<path d="M4 18l5-6 4 3 7-9M15 6h5v5"/>', regulasi: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/>', putusan: '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>', glosarium: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 114 2c-1 .700-1.500 1.200-1.500 2.500M12 17.500v.100"/>' };
 const st = { lang: localStorage.getItem('lang') || 'id', view: 'ringkasan', recs: [], f: {}, q: '', page: 0, grp: 'all', mapMode: 'cl', sim: { tax: null, th: [] }, demo: false, files: new Map(), regs: REGS, dir: null, busy: false, engines: [], engine: localStorage.getItem('engine') || 'rule' };
 const T = (k) => STR[st.lang][k] ?? k;
 const F = () => fmt(st.lang);
@@ -131,7 +132,7 @@ function chrome() {
   $('#nav').replaceChildren(...VIEWS.map((v) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[v]}</svg><span>${T(`nav_${v}`)}</span>`; b.setAttribute('aria-label', T(`nav_${v}`)); if (st.view === v) b.setAttribute('aria-current', 'page'); b.onclick = () => go(v); return b; }));
   $('#pageTitle').textContent = T(`nav_${st.view}`); $('#pageSub').textContent = T(`sub_${st.view}`);
   $('#btnFolder').textContent = st.demo || !has ? T('pick') : st.files.size ? T('refresh') : T('reconnect');
-  $('#btnExport').hidden = !has || st.demo; $('#btnWipe').hidden = !has; $('#demoBadge').hidden = !st.demo; $('#chatToggle').hidden = !has;
+  $('#btnExport').hidden = !has || st.demo; $('#btnWipe').hidden = !has; $('#btnCmd').hidden = !has; $('#demoBadge').hidden = !st.demo; $('#chatToggle').hidden = !has;
   $('#chatIn').placeholder = T('chat_ph'); $('#gq').placeholder = T('l_search'); $('#gq').value = st.q;
   $('#chatSug').replaceChildren(...['s1', 's2', 's3', 's4', 's5'].map((k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = T(k); b.onclick = () => ask(T(k)); return b; }));
   const eng = $('#engine'); eng.hidden = !st.engines.length; if (st.engines.length) { eng.innerHTML = `<option value="rule">${T('e_rule')}</option>${st.engines.map((e) => `<option value="${esc(e.id)}">${e.id === 'browser' ? T('e_browser') : esc(e.id.replace('ollama:', 'Ollama · '))}</option>`).join('')}`; eng.value = st.engines.some((e) => e.id === st.engine) ? st.engine : 'rule'; }
@@ -163,7 +164,7 @@ function render() {
   chips();
   if (st.busy) return;
   if (!st.recs.length) return landing(view);
-  ({ ringkasan, tema, grup, majelis, peta, inferensi, regulasi, putusan, glosarium })[st.view](view, filtered());
+  ({ ringkasan, temuan, tema, grup, majelis, peta, inferensi, regulasi, putusan, memo, glosarium })[st.view](view, filtered());
   $$('[data-out]', view).forEach((b) => { b.onclick = () => setFilter('out', b.dataset.out); });
 }
 function landing(view) {
@@ -204,6 +205,8 @@ function ringkasan(view, { recs }) {
         <div class="stat"><span class="v">${f.rp(med)}</span><span class="l">${g('median', 'Median')} ${g('nilai', T('d_val_short').toLowerCase())}</span><small>${T('d_val')}</small></div>
       </div></section>
     ${ins.length ? `<section class="card glass insight"><header><h2>${T('insight')}</h2></header><ul>${ins.map((x) => `<li>${x}</li>`).join('')}</ul></section>` : ''}
+    ${moneyCard(recs)}
+    <section class="card glass"><header><h2>${T('fl_h')}</h2></header><div id="chFlow" class="scroll"></div><p class="note mt">${T('fl_note')}</p></section>
     <section class="card glass c7"><header><h2>${T('c_year')}</h2><div class="seg" id="segY"><button type="button" aria-pressed="true" data-m="n">${T('count')}</button><button type="button" aria-pressed="false" data-m="p">${T('share')}</button></div></header><div id="chY"></div>
       <details><summary>${T('more')}</summary><div id="tblY" class="scroll"></div></details></section>
     <section class="card glass c5"><header><h2>${T('c_tax')}</h2></header><div id="chX"></div></section>
@@ -220,6 +223,7 @@ function ringkasan(view, { recs }) {
   C.hbars($('#chT'), { rows: th.map((t) => ({ key: t.key, label: tl(t.key), n: t.n, parts: parts(t.by), note: `${f.n(t.n)} · ${f.pct(t.win / t.n)}` })), onClick: (k) => setFilter('th', k) });
   const tx = A.outcomeTable(recs, (r) => r.tax ?? T('unknown')).sort((a, b) => b.n - a.n).slice(0, 8);
   C.hbars($('#chX'), { rows: tx.map((t) => ({ key: t.key, label: t.key, n: t.n, parts: parts(t.by), note: `${f.n(t.n)} · ${f.pct(t.win / t.n)}` })), onClick: (k) => k !== T('unknown') && setFilter('tax', k) });
+  drawFlow($('#chFlow'), recs);
   $('#toTema').onclick = () => go('tema');
 }
 function tema(view, { recs }) {
@@ -303,6 +307,7 @@ function inferensi(view, { recs }) {
     <section class="card glass c6"><header><h2>${T('i_up')}</h2></header><ul class="eff up">${up.map(sentence).join('') || `<li>${T('i_none')}</li>`}</ul></section>
     <section class="card glass c7"><header><h2>${T('i_rs')}</h2></header><div id="chRS"></div><p class="note mt">${T('i_rs_note')}</p></section>
     <section class="card glass c5"><header><h2>${T('i_terms_up')}</h2><small>${tr.mid ? `${tr.yrs[0]}–${tr.mid - 1} → ${tr.mid}–${tr.yrs[tr.yrs.length - 1]}` : ''}</small></header><div class="terms">${tr.up.map((t) => `<span>${esc(t.t)}<em>+${Math.round(t.d * 100)}</em></span>`).join('') || `<small>${T('d_none')}</small>`}</div><header class="mt2"><h2>${T('i_terms_down')}</h2></header><div class="terms down">${tr.down.map((t) => `<span>${esc(t.t)}<em>${Math.round(t.d * 100)}</em></span>`).join('') || `<small>${T('d_none')}</small>`}</div></section>
+    ${pairsCard(recs)}${trendCard(recs)}
     <section class="card glass"><details><summary>${T('i_stat')}</summary><p class="note mt">${T('i_how')} ${g('or')}, ${g('ci')}, ${g('pval')}, ${g('logit')}.</p><div id="chF"></div>${model ? `<p class="note">${T('i_model')}: ${f.pct(model.acc, 1)} (${T('i_base')} ${f.pct(model.base, 1)}).</p>` : ''}
       <div class="scroll"><table class="mini"><thead><tr><th>${T('k_th')}</th><th>${T('l_n')}</th><th>${T('rate')}</th><th>${T('or')}</th><th>95%</th><th>${T('pval')}</th></tr></thead><tbody>${[...uni].sort((a, b) => a.or - b.or).map((u) => `<tr><th scope="row">${tl(u.id)}</th><td>${f.n(u.n)}</td><td>${f.pct(u.rate, 1)}</td><td>${u.or.toFixed(2)}</td><td>${u.lo.toFixed(2)}–${u.hi.toFixed(2)}</td><td>${f.p(u.p)}</td></tr>`).join('')}</tbody></table></div></details><p class="note mt">${T('i_caveat')}</p></section></div>`));
   $$('[data-th]', view).forEach((b) => { b.onclick = () => setFilter('th', b.dataset.th); });
@@ -411,14 +416,102 @@ $('#btnLang').onclick = () => { st.lang = st.lang === 'id' ? 'en' : 'id'; localS
 $('#btnWipe').onclick = async () => { await DB.wipe(); st.recs = []; st.files = new Map(); st.demo = false; st.dir = null; resetFilters(); $('#chatLog').replaceChildren(); toggleChat(false); chrome(); render(); scrollTo(0, 0); };
 $('#btnExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ v: INDEX_VERSION, recs: st.recs })], { type: 'application/json' })); a.download = '_indeks_putusan.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
 $('#gsearch').onsubmit = (e) => { e.preventDefault(); st.q = $('#gq').value; cache = null; st.page = 0; go('putusan'); };
+$('#btnCmd').onclick = () => openCmd();
 $('#chatToggle').onclick = () => toggleChat();
 $('#chatClose').onclick = () => toggleChat(false); $('#chatScrim').onclick = () => toggleChat(false);
 $('#chatForm').onsubmit = (e) => { e.preventDefault(); ask($('#chatIn').value); };
 $('#engine').onchange = (e) => { st.engine = e.target.value; localStorage.setItem('engine', st.engine); };
-addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!$('#reader').hidden) closeReader(); else if (!$('#chat').hidden) toggleChat(false); } });
+addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (st.recs.length) openCmd(); return; } if (e.key === 'Escape' && !$('#cmd').hidden) { closeCmd(); return; } if (e.key === 'Escape') { if (!$('#reader').hidden) closeReader(); else if (!$('#chat').hidden) toggleChat(false); } });
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (st.view === 'peta' && st.recs.length && !st.busy) render(); }, 200); });
 (async () => {
   chrome(); render();
   try { const [docs, dir] = await Promise.all([DB.allDocs(), DB.kvGet('dir')]); st.dir = dir || null; const ok = docs.filter((r) => String(r.sig).startsWith(`${INDEX_VERSION}|`)); if (ok.length) { st.recs = ok; rebuild(); chrome(); render(); } } catch { /* penyimpanan lokal tidak tersedia */ }
   detectEngines().then((e) => { st.engines = e; chrome(); }).catch(() => {});
 })();
+
+// ---------- lapisan analisis tambahan ----------
+function moneyCard(recs) {
+  const m = I.money(recs); if (!m.tot) return ''; const f = F(); const seg = [['win', OUT_COLOR.tolak], ['part', OUT_COLOR.kabul_sebagian], ['lose', OUT_COLOR.kabul_seluruhnya]];
+  return `<section class="card glass money"><header><h2>${T('mn_h')}</h2><small>${f.rp(m.tot)} · ${f.n(m.n)} ${T('l_n')}</small></header><div class="ribbon slim">${seg.map(([k, c]) => (m[k] ? `<span style="flex:${m[k]};background:${c}"></span>` : '')).join('')}</div><div class="mrow">${seg.map(([k, c]) => `<div><i style="background:${c}"></i><b>${f.rp(m[k] || null)}</b><span>${T(`mn_${k}`)}</span><small>${f.pct(m[k] / m.tot)} ${T('mn_of')}</small></div>`).join('')}</div><p class="note mt">${T('mn_note')}</p></section>`;
+}
+function drawFlow(host, recs) {
+  if (!host) return; const f = F(); const GC = { tp: '#5b8def', sda: '#17a398', ppn: '#f5b301', pph: '#8f6bd9', formal: '#b0876a', bukti: '#e98a3c', grup: '#2b2f7e', none: '#b3b8cc' };
+  const taxTop = [...A.countBy(recs, (r) => r.tax ?? T('unknown'))].sort((a, b) => b[1] - a[1]); const keep = new Set(taxTop.slice(0, 5).map((x) => x[0])); const other = st.lang === 'en' ? 'Other' : 'Lainnya';
+  const taxOf = (r) => (keep.has(r.tax ?? T('unknown')) ? r.tax ?? T('unknown') : other);
+  const grpOf = (r) => { const by = {}; for (const [t, c] of Object.entries(r.th)) { const gk = theme(t).g; by[gk] = (by[gk] || 0) + c; } const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0]; return top ? top[0] : 'none'; };
+  const resOf = (r) => (DJP_WIN.has(r.out) ? 'win' : r.out === 'kabul_sebagian' ? 'part' : r.out === 'lain' ? 'na' : 'lose');
+  const RL = { win: [T('k_win'), OUT_COLOR.tolak], part: [T('o_kabul_sebagian'), OUT_COLOR.kabul_sebagian], lose: [T('mn_lose'), OUT_COLOR.kabul_seluruhnya], na: [T('unknown'), OUT_COLOR.lain] };
+  const c1 = new Map(), c2 = new Map(), c3 = new Map(), l1 = new Map(), l2 = new Map(); const inc = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+  for (const r of recs) { const a = taxOf(r), b = grpOf(r), c = resOf(r); inc(c1, a); inc(c2, b); inc(c3, c); inc(l1, `${a}|${b}`); inc(l2, `${b}|${c}`); }
+  const cols = [[...c1].sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ id: `t:${k}`, label: k, color: '#2b2f7e', v, click: k !== other && k !== T('unknown') ? ['tax', k] : null })),
+    Object.keys(GC).filter((k) => c2.has(k)).map((k) => ({ id: `g:${k}`, label: k === 'none' ? T('fl_none') : GROUPS[k][st.lang], color: GC[k], v: c2.get(k) })),
+    ['win', 'part', 'lose', 'na'].filter((k) => c3.has(k)).map((k) => ({ id: `r:${k}`, label: RL[k][0], color: RL[k][1], v: c3.get(k) }))];
+  const links = [...[...l1].map(([k, v]) => { const [a, b] = k.split('|'); return { s: `t:${a}`, t: `g:${b}`, v, color: GC[b] }; }), ...[...l2].map(([k, v]) => { const [b, c] = k.split('|'); return { s: `g:${b}`, t: `r:${c}`, v, color: RL[c][1] }; })];
+  C.alluvial(host, { cols, links, fmtN: (v) => `${f.n(v)} ${T('l_n')}`, onClick: (n) => setFilter(n.click[0], n.click[1]) });
+}
+function pairsCard(recs) {
+  const f = F(); const ps = I.pairs(recs, Math.max(8, Math.round(recs.length * 0.01))).filter((p) => p.p < 0.05).slice(0, 7); if (!ps.length) return '';
+  return `<section class="card glass c7"><header><h2>${T('pr_h')}</h2></header><p class="note">${T('pr_note')}</p><ul class="eff mixed">${ps.map((p) => `<li class="${p.diff < 0 ? 'dn' : 'upx'}"><span><button type="button" class="linkish" data-th="${p.a}">${tl(p.a)}</button> + <button type="button" class="linkish" data-th="${p.b}">${tl(p.b)}</button></span><span>${T('tm_sent').replace('{a}', `<b>${f.pct(p.rate)}</b>`).replace('{n}', f.n(p.n)).replace('{b}', f.pct(p.rest))}</span><span class="cmp" aria-hidden="true"><i style="width:${p.rate * 100}%"></i><u style="left:${p.rest * 100}%"></u></span></li>`).join('')}</ul></section>`;
+}
+function spark(ser) { const W = 150, H = 40; const x = (i) => 4 + (W - 8) * i / Math.max(1, ser.length - 1); const y = (v) => H - 5 - (H - 10) * v; return `<svg viewBox="0 0 ${W} ${H}" class="spark" aria-hidden="true"><line x1="0" x2="${W}" y1="${y(0.5)}" y2="${y(0.5)}" class="grid"/><polyline points="${ser.map((s2, i) => `${x(i)},${y(s2.rate)}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>${ser.map((s2, i) => `<circle cx="${x(i)}" cy="${y(s2.rate)}" r="2.600" fill="currentColor"/>`).join('')}</svg>`; }
+function trendCard(recs) {
+  const f = F(); const ts = I.themeTrends(recs).filter((t) => t.p < 0.1).slice(0, 6); if (!ts.length) return '';
+  return `<section class="card glass c5"><header><h2>${T('tr_h')}</h2></header><p class="note">${T('tr_note')}</p><ul class="trl">${ts.map((t) => `<li class="${t.z < 0 ? 'dn' : 'upx'}"><div><button type="button" class="linkish" data-th="${t.id}">${tl(t.id)}</button><small>${t.ser[0].yr}: ${f.pct(t.ser[0].rate)} → ${t.ser[t.ser.length - 1].yr}: ${f.pct(t.ser[t.ser.length - 1].rate)} · ${T(t.z < 0 ? 'tr_dn' : 'tr_up')} · p = ${f.p(t.p)}</small></div>${spark(t.ser)}</li>`).join('')}</ul></section>`;
+}
+function scanDims() { return ['th', 'tax', 'maj', 'hk', 'kpp', 'gk', 'wp', 'tpm', 'af']; }
+function temuan(view, { recs }) {
+  const f = F(); const DC = { th: '#2b2f7e', tax: '#5b8def', maj: '#17a398', hk: '#8f6bd9', kpp: '#e98a3c', gk: '#f5b301', wp: '#e5484d', tpm: '#b0876a', af: '#58a6c9' };
+  const dims = scanDims(); const on = st.tmDims || (st.tmDims = new Set(dims));
+  const all = I.findings(recs, dims, Math.max(8, Math.round(recs.length * 0.012))); const fs = all.filter((x) => on.has(x.dim));
+  const sent = (x) => T('tm_sent').replace('{a}', `<b>${f.pct(x.rate)}</b>`).replace('{n}', f.n(x.n)).replace('{b}', f.pct(x.rest));
+  const card = (x) => `<button type="button" class="fcard" data-d="${x.dim}" data-k="${esc(x.key)}"><span class="ftop"><i style="background:${DC[x.dim]}"></i>${T(`k_${x.dim}`)}<em>${x.diff > 0 ? '+' : ''}${Math.round(x.diff * 100)}</em></span><b>${esc(lab(x.dim, x.key))}</b><span>${sent(x)}</span><span class="cmp" aria-hidden="true"><i style="width:${x.rate * 100}%"></i><u style="left:${x.rest * 100}%"></u></span><small>${T('tm_q')} = ${f.p(x.q)}</small></button>`;
+  let sig = fs.filter((x) => x.q < 0.05); const weak = !sig.length; if (weak) sig = fs.filter((x) => x.p < 0.05); const bad = sig.filter((x) => x.diff < 0).sort((a, b) => a.q - b.q || a.diff - b.diff).slice(0, 8); const good = sig.filter((x) => x.diff > 0).sort((a, b) => a.q - b.q || b.diff - a.diff).slice(0, 8);
+  view.replaceChildren(html(`<div class="grid top"><section class="card glass"><header><h2>${T('tm_h')}</h2><small>${f.n(fs.length)} ${T('tm_checked')}</small></header>
+      <div class="pick" id="tmDims">${dims.map((d) => `<button type="button" data-v="${d}" aria-pressed="${on.has(d)}"><i class="pdot" style="background:${DC[d]}"></i>${T(`k_${d}`)}</button>`).join('')}</div>
+      <div id="chV" class="scroll mt"></div><p class="note">${T('tm_how')} ${g('pval')}, ${g('ztest')}.</p></section>
+    ${weak && sig.length ? `<section class="card glass"><p class="note">${T('tm_weak')}</p></section>` : ''}<section class="card glass c6"><header><h2>${T('tm_bad')}</h2></header><div class="flist dn">${bad.map(card).join('') || `<p class="note">${T('tm_none')}</p>`}</div></section>
+    <section class="card glass c6"><header><h2>${T('tm_good')}</h2></header><div class="flist upx">${good.map(card).join('') || `<p class="note">${T('tm_none')}</p>`}</div></section></div>`));
+  if (fs.length) C.volcano($('#chV'), { pts: fs.map((x) => ({ x: x.diff, p: x.p, n: x.n, color: DC[x.dim], solid: x.q < 0.05, label: lab(x.dim, x.key), key: x, tip: `<b>${esc(lab(x.dim, x.key))}</b> · ${T(`k_${x.dim}`)}<br>${sent(x)}<br>p = ${f.p(x.p)}, q = ${f.p(x.q)}` })), xl: [T('tm_xl'), T('tm_xr')], yl: T('tm_y'), onClick: (p) => setFilter(p.key.dim, p.key.key) });
+  $('#tmDims').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (on.has(b.dataset.v)) on.delete(b.dataset.v); else on.add(b.dataset.v); render(); };
+  $$('.fcard', view).forEach((b) => { const x = fs.find((y) => y.dim === b.dataset.d && String(y.key) === b.dataset.k); b.onclick = () => setFilter(x.dim, x.key); });
+}
+function memo(view, { recs, idx }) {
+  const f = F(); const w = A.winRate(recs); const all = A.winRate(st.recs); const m = I.money(recs); const full = recs.filter((r) => r.out === 'kabul_seluruhnya').length; const part = recs.filter((r) => r.out === 'kabul_sebagian').length;
+  const scope = [...Object.entries(st.f).flatMap(([k, vs]) => vs.map((v) => `${T(`k_${k}`)}: ${lab(k, v)}`)), ...(st.q.trim() ? [`${T('k_q')}: ${st.q}`] : [])].join('; ') || T('me_all');
+  const fs = I.findings(recs, scanDims(), Math.max(8, Math.round(recs.length * 0.012))).filter((x) => x.q < 0.05).sort((a, b) => a.q - b.q).slice(0, 6);
+  const lost = recs.filter((r) => !DJP_WIN.has(r.out) && r.out !== 'lain'); const rs = A.outcomeTable(lost, (r) => r.rs || []).sort((a, b) => b.n - a.n).slice(0, 5);
+  const regs = A.outcomeTable(recs, (r) => Object.keys(r.regs)).sort((a, b) => b.n - a.n).slice(0, 6);
+  const pickR = (ok) => idx.filter((i) => ok(st.recs[i]) && st.recs[i].val).sort((a, b) => st.recs[b].val - st.recs[a].val).slice(0, 3);
+  const ref = (i) => { const r = st.recs[i]; return `<li><button type="button" class="linkish" data-open="${i}">${esc(putNo(r))}</button>, ${esc(r.wp || '–')}, ${f.rp(r.val)}${r.masa ? `, ${esc(r.masa)}` : ''}.<br><span>${esc((r.sum?.m[r.sum.m.length - 1] || r.pas?.[0] || '').slice(0, 330))}</span></li>`; };
+  const en = st.lang === 'en';
+  view.replaceChildren(html(`<div class="memo-bar"><button type="button" class="pill" id="mePrint">${T('me_print')}</button><button type="button" class="pill ghost" id="meCopy">${T('me_copy')}</button></div>
+    <article class="memo glass" id="memoDoc"><h1>${T('me_title')}</h1><p class="note">${T('me_scope')}: ${esc(scope)} · ${new Date().toLocaleDateString(en ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}${st.demo ? ` · ${T('demo_badge')}` : ''}</p>
+    <h2>1. ${T('me_1')}</h2><p>${en ? `This scope holds <b>${f.n(recs.length)}</b> rulings. The assessment was upheld in full in <b>${f.pct(w.p, 1)}</b> (95% interval ${f.pct(w.ci[0])}–${f.pct(w.ci[1])}); the figure across all rulings is ${f.pct(all.p, 1)}. ${f.n(full)} rulings (${f.pct(full / Math.max(recs.length, 1))}) were granted in full and ${f.n(part)} (${f.pct(part / Math.max(recs.length, 1))}) in part.` : `Cakupan ini memuat <b>${f.n(recs.length)}</b> putusan. Koreksi bertahan seluruhnya pada <b>${f.pct(w.p, 1)}</b> (selang 95% ${f.pct(w.ci[0])}–${f.pct(w.ci[1])}); pada seluruh putusan angkanya ${f.pct(all.p, 1)}. Sebanyak ${f.n(full)} putusan (${f.pct(full / Math.max(recs.length, 1))}) dikabulkan seluruhnya dan ${f.n(part)} (${f.pct(part / Math.max(recs.length, 1))}) dikabulkan sebagian.`}</p>
+    ${m.tot ? `<h2>2. ${T('me_2')}</h2><p>${en ? `Of ${f.rp(m.tot)} in dispute across ${f.n(m.n)} rulings with a readable amount, ${f.rp(m.win)} (${f.pct(m.win / m.tot)}) was upheld in full, ${f.rp(m.lose)} (${f.pct(m.lose / m.tot)}) was cancelled in full, and ${f.rp(m.part)} (${f.pct(m.part / m.tot)}) sits in rulings granted in part.` : `Dari ${f.rp(m.tot)} yang disengketakan pada ${f.n(m.n)} putusan yang nilainya terbaca, ${f.rp(m.win)} (${f.pct(m.win / m.tot)}) bertahan seluruhnya, ${f.rp(m.lose)} (${f.pct(m.lose / m.tot)}) dibatalkan seluruhnya, dan ${f.rp(m.part)} (${f.pct(m.part / m.tot)}) berada di putusan yang dikabulkan sebagian.`}</p>` : ''}
+    <h2>3. ${T('me_3')}</h2>${fs.length ? `<ul>${fs.map((x) => `<li><b>${esc(lab(x.dim, x.key))}</b> (${T(`k_${x.dim}`).toLowerCase()}). ${T('tm_sent').replace('{a}', f.pct(x.rate)).replace('{n}', f.n(x.n)).replace('{b}', f.pct(x.rest))} q = ${f.p(x.q)}.</li>`).join('')}</ul>` : `<p>${T('tm_none')}</p>`}
+    <h2>4. ${T('me_4')}</h2>${rs.length ? `<ul>${rs.map((x) => `<li>${rl(x.key)}: ${f.n(x.n)} ${T('l_n')} (${f.pct(x.n / Math.max(lost.length, 1))}).</li>`).join('')}</ul>` : `<p>${T('d_none')}</p>`}
+    <h2>5. ${T('me_5')}</h2><ul>${regs.map((x) => `<li><b>${esc(x.key)}</b>${regTitle(x.key, st.lang) ? `, ${esc(regTitle(x.key, st.lang))}` : ''}: ${f.n(x.n)} ${T('l_n')}.</li>`).join('')}</ul>
+    <h2>6. ${T('me_6')}</h2><h3>${T('me_6a')}</h3><ul class="refs">${pickR((r) => DJP_WIN.has(r.out)).map(ref).join('') || `<li>${T('d_none')}</li>`}</ul><h3>${T('me_6b')}</h3><ul class="refs">${pickR((r) => r.out === 'kabul_seluruhnya').map(ref).join('') || `<li>${T('d_none')}</li>`}</ul>
+    <h2>7. ${T('me_7')}</h2><p class="note">${T('me_method')}</p></article>`));
+  $('#mePrint').onclick = () => print();
+  $('#meCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#memoDoc').innerText); toast(T('me_copied')); } catch { /* papan klip ditolak */ } };
+  $$('[data-open]', view).forEach((b) => { b.onclick = () => openRuling(+b.dataset.open); });
+}
+
+// ---------- palet perintah ----------
+function cmdItems() {
+  const items = VIEWS.map((v) => ({ t: T(`nav_${v}`), k: T('cmd_view'), run: () => go(v) }));
+  const add = (kind, limit) => { for (const [v, n] of [...A.countBy(st.recs, (r) => vals(r, kind))].sort((a, b) => b[1] - a[1]).slice(0, limit)) items.push({ t: lab(kind, v), k: T(`k_${kind}`), n, run: () => { resetFilters({ [kind]: [v] }); go('ringkasan'); } }); };
+  add('th', 40); add('gk', 60); add('maj', 60); add('hk', 120); add('kpp', 80); add('wp', 400); add('tax', 12);
+  return items;
+}
+let cmdAll = []; let cmdSel = 0; let cmdShown = [];
+function drawCmd() {
+  const q = $('#cmdIn').value.toLowerCase().trim(); const toks = q.split(/\s+/).filter(Boolean);
+  cmdShown = cmdAll.filter((x) => toks.every((t) => x.t.toLowerCase().includes(t) || x.k.toLowerCase().includes(t))).slice(0, 9);
+  if (/^\d{3,6}$/.test(q)) st.recs.forEach((r, i) => { if (cmdShown.length < 12 && (r.no || '').includes(q)) cmdShown.push({ t: `${putNo(r)} · ${r.wp || ''}`, k: T('cmd_rul'), run: () => openRuling(i) }); });
+  cmdSel = Math.min(cmdSel, Math.max(0, cmdShown.length - 1));
+  $('#cmdList').replaceChildren(...cmdShown.map((x, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', i === cmdSel); b.innerHTML = `<span>${esc(x.t)}</span><small>${esc(x.k)}${x.n ? ` · ${F().n(x.n)}` : ''}</small>`; b.onclick = () => { closeCmd(); x.run(); }; return b; }));
+}
+function openCmd() { cmdAll = cmdItems(); cmdSel = 0; $('#cmd').hidden = false; $('#cmdIn').value = ''; $('#cmdIn').placeholder = T('cmd_ph'); drawCmd(); $('#cmdIn').focus(); $('#cmdIn').oninput = () => { cmdSel = 0; drawCmd(); }; $('#cmdIn').onkeydown = (e) => { if (e.key === 'ArrowDown') { e.preventDefault(); cmdSel = Math.min(cmdSel + 1, cmdShown.length - 1); drawCmd(); } else if (e.key === 'ArrowUp') { e.preventDefault(); cmdSel = Math.max(cmdSel - 1, 0); drawCmd(); } else if (e.key === 'Enter' && cmdShown[cmdSel]) { e.preventDefault(); const x = cmdShown[cmdSel]; closeCmd(); x.run(); } }; $('[data-x]', $('#cmd')).onclick = closeCmd; }
+function closeCmd() { $('#cmd').hidden = true; }

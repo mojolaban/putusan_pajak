@@ -135,3 +135,45 @@ export function scatter(canvas, { xy, color, n, onHover, onClick, dim, labels = 
   canvas.onpointerleave = () => { tip().hidden = true; hover = -1; draw(performance.now()); };
   canvas.onclick = (e) => { const i = near(e); if (i >= 0) onClick(i); };
 }
+
+// Diagram alur tiga kolom (jenis pajak → kelompok tema → hasil). cols: [[{id,label,color,v}]], links: [{s,t,v,color}]
+export function alluvial(host, { cols, links, onClick, fmtN }) {
+  const W = 940, H = 360, L = 118, R = 176, nw = 12, pad = 9; const xs = [L, (L + W - R) / 2, W - R];
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart flowc' }); const pos = new Map();
+  cols.forEach((col, ci) => { const tot = col.reduce((a, n) => a + n.v, 0) || 1; const scale = (H - 16 - pad * (col.length - 1)) / tot; let y = 8; for (const n of col) { const h = Math.max(2, n.v * scale); pos.set(n.id, { x: xs[ci], y, h, o: 0, i: 0, scale, n, ci }); y += h + pad; } });
+  const gl = s('g'); svg.append(gl);
+  [...links].sort((a, b) => pos.get(a.s).y - pos.get(b.s).y || pos.get(a.t).y - pos.get(b.t).y).forEach((l, i) => {
+    const a = pos.get(l.s), b = pos.get(l.t); if (!a || !b || !l.v) return; const h0 = l.v * a.scale, h1 = l.v * b.scale; const x0 = a.x + nw, x1 = b.x; const y0 = a.y + a.o, y1 = b.y + b.i; a.o += h0; b.i += h1; const mx = (x0 + x1) / 2;
+    const p = s('path', { d: `M${x0} ${y0}C${mx} ${y0} ${mx} ${y1} ${x1} ${y1}L${x1} ${y1 + h1}C${mx} ${y1 + h1} ${mx} ${y0 + h0} ${x0} ${y0 + h0}Z`, fill: l.color, class: 'fl-link', style: `--d:${Math.min(i * 12, 500)}ms`, 'data-s': l.s, 'data-t': l.t });
+    bindTip(p, `<b>${a.n.label}</b> → <b>${b.n.label}</b><br>${fmtN(l.v)}`); gl.append(p);
+  });
+  for (const p of pos.values()) {
+    const g = s('g', { class: 'fl-node' }, [s('rect', { x: p.x, y: p.y, width: nw, height: p.h, rx: 4, fill: p.n.color }), s('text', { x: p.ci === 0 ? p.x - 8 : p.x + nw + 8, y: p.y + p.h / 2 + 4, 'text-anchor': p.ci === 0 ? 'end' : 'start', class: 'fl-lab' }, p.n.label), s('text', { x: p.ci === 0 ? p.x - 8 : p.x + nw + 8, y: p.y + p.h / 2 + 18, 'text-anchor': p.ci === 0 ? 'end' : 'start', class: 'ax' }, p.h > 26 ? fmtN(p.n.v) : '')]);
+    g.addEventListener('pointerenter', () => { svg.classList.add('hot'); gl.querySelectorAll('path').forEach((x) => x.classList.toggle('on', x.dataset.s === p.n.id || x.dataset.t === p.n.id)); });
+    g.addEventListener('pointerleave', () => svg.classList.remove('hot'));
+    if (onClick && p.n.click) { g.classList.add('hit'); g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button'); g.setAttribute('aria-label', p.n.label); const go = () => onClick(p.n); g.addEventListener('click', go); g.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); }); }
+    svg.append(g);
+  }
+  host.replaceChildren(svg);
+}
+
+// Grafik temuan: sumbu datar selisih poin persentase, sumbu tegak kekuatan bukti. pts: [{x,p,n,color,label,tip,key,solid}]
+export function volcano(host, { pts, xl, yl, onClick }) {
+  const W = 940, H = 400, L = 46, R = 16, T = 16, B = 44; const mx = Math.max(0.15, ...pts.map((p) => Math.abs(p.x))) * 1.12; const yv = (p) => Math.min(8, -Math.log10(p)); const my = Math.max(3, ...pts.map((p) => yv(p.p))) * 1.08;
+  const X = (v) => L + (W - L - R) * (v + mx) / (2 * mx); const Y = (v) => T + (H - T - B) * (1 - v / my);
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart' });
+  for (const g of [-0.4, -0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4].filter((v) => Math.abs(v) <= mx)) svg.append(s('line', { x1: X(g), x2: X(g), y1: T, y2: H - B, class: g === 0 ? 'grid one' : 'grid' }), s('text', { x: X(g), y: H - B + 16, class: 'ax', 'text-anchor': 'middle' }, `${g > 0 ? '+' : ''}${Math.round(g * 100)}`));
+  svg.append(s('text', { x: L, y: H - 6, class: 'ax' }, `← ${xl[0]}`), s('text', { x: W - R, y: H - 6, class: 'ax', 'text-anchor': 'end' }, `${xl[1]} →`), s('text', { x: 12, y: T + 4, class: 'ax', transform: `rotate(-90 12 ${T + 4})`, 'text-anchor': 'end' }, yl));
+  const placed = [];
+  [...pts].sort((a, b) => b.n - a.n).forEach((p, i) => {
+    const cx = X(p.x), cy = Y(yv(p.p)); const r = Math.max(4, Math.min(22, 3 + Math.sqrt(p.n) * 0.9));
+    const c = s('circle', { cx, cy, r, fill: p.solid ? p.color : 'none', stroke: p.color, 'stroke-width': 1.6, 'fill-opacity': 0.78, class: 'vdot', style: `--d:${Math.min(i * 8, 600)}ms`, tabindex: 0, role: 'button', 'aria-label': p.label });
+    bindTip(c, p.tip); const go = () => onClick(p); c.addEventListener('click', go); c.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); }); svg.append(c);
+  });
+  pts.filter((p) => p.solid).sort((a, b) => a.p - b.p).slice(0, 12).forEach((p) => {
+    const cx = X(p.x), cy = Y(yv(p.p)); const right = cx < W / 2; const tx = right ? cx + 12 : cx - 12; let ty = cy + 4; const w = p.label.length * 6.4;
+    for (let t = 0; t < 10 && placed.some((q) => Math.abs(q.y - ty) < 14 && Math.abs(q.x - tx) < Math.max(q.w, w)); t++) ty -= 14;
+    if (ty < T + 8) return; placed.push({ x: tx, y: ty, w }); svg.append(s('text', { x: tx, y: ty, class: 'vlab', 'text-anchor': right ? 'start' : 'end' }, p.label.length > 34 ? `${p.label.slice(0, 33)}…` : p.label));
+  });
+  host.replaceChildren(svg);
+}
