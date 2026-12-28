@@ -2,7 +2,7 @@
 import { enrich } from './enrich.js';
 import { normalise, fixText } from './clean.js';
 
-export const INDEX_VERSION = 7;
+export const INDEX_VERSION = 8;
 export const OUTCOMES = ['tolak', 'ntd', 'tambah', 'kabul_sebagian', 'kabul_seluruhnya', 'batal', 'lain'];
 export const DJP_WIN = new Set(['tolak', 'ntd', 'tambah']);
 
@@ -192,6 +192,13 @@ export function extract(name, raw, sig) {
   if (ps >= 0) r.pokok = full.slice(ps, ps + 500).replace(/\s+/g, ' ');
   enrich(r, full, norm.foot, norm.footText);
   r.cl = norm.stats;
+  // Pemeriksaan kewajaran: nilai yang mustahil dibuang agar tidak mencemari analisis.
+  const nowY = new Date().getFullYear(); r.flags = [];
+  for (const k of ['yr', 'yreg', 'ty']) if (r[k] != null && (r[k] < 1990 || r[k] > nowY + 1)) { delete r[k]; r.flags.push(k); }
+  if (r.yr && r.yreg && r.yreg > r.yr) { delete r.yreg; r.flags.push('yreg'); }
+  if (r.val != null && (r.val < 1000 || r.val > 5e14)) { delete r.val; r.flags.push('val'); }
+  if (r.tgl && (+r.tgl.slice(0, 4) < 1990 || +r.tgl.slice(0, 4) > nowY + 1)) { delete r.tgl; r.flags.push('tgl'); }
+  if (r.wp && (r.wp.length < 4 || /^\d+$/.test(r.wp))) { delete r.wp; r.flags.push('wp'); }
   const have = [r.wp, r.no, r.maj, r.hk, r.tax, r.val, r.tgl, r.kpp, r.out !== 'lain' ? 1 : 0, r.pas.length, r.masa].filter(Boolean).length;
   r.q = Math.round(have / 11 * 100);
   return r;

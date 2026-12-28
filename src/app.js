@@ -51,7 +51,7 @@ function rebuild() {
   for (const r of st.recs) if (r.taxsure && r.kode) { const m = vote.get(r.kode) || vote.set(r.kode, new Map()).get(r.kode); m.set(r.tax, (m.get(r.tax) || 0) + 1); }
   for (const r of st.recs) if (!r.taxsure && vote.has(r.kode)) r.tax = [...vote.get(r.kode)].sort((a, b) => b[1] - a[1])[0][0];
   st.recs.sort((a, b) => (b.yr || 0) - (a.yr || 0) || a.f.localeCompare(b.f));
-  st.merged = A.canonNames(st.recs);
+  st.merged = A.canonNames(st.recs); if (st.merged && !st.demo) DB.putDocs(st.recs).catch(() => {});
   A.assignGroups(st.recs);
   st.model = A.buildModel(st.recs); st.search = A.buildSearch(st.recs);
   st.byWp = new Map(); st.recs.forEach((r, i) => { const k = r.npwp || r.wp; if (k) (st.byWp.get(k) || st.byWp.set(k, []).get(k)).push(i); });
@@ -71,7 +71,7 @@ async function listDir(dir, onCount, depth = 0, out = []) {
   }
   return out;
 }
-const workView = (title) => { $('#view').replaceChildren(html(`<section class="work glass"><h1 id="pgh">${title}</h1><div class="prog"><i id="pg"></i></div><p id="pgt" aria-live="polite"></p></section>`)); };
+const workView = (title) => { const step = title === T('listing') ? 1 : 2; $('#view').replaceChildren(html(`<section class="work glass"><div class="loader" aria-hidden="true"><span></span><span></span><span></span><i></i></div><h1 id="pgh">${title}</h1><div class="prog"><i id="pg"${step === 1 ? ' class="indet"' : ''}></i></div><p id="pgt" aria-live="polite"></p><ol class="steps" data-s="${step}"><li>${T('listing')}</li><li>${T('indexing')}</li><li>${T('building')}</li></ol></section>`)); };
 async function pickFolder() {
   if (st.busy) { toast(T('busy')); return; }
   if (!window.showDirectoryPicker) { $('#dirInput').click(); return; }
@@ -119,6 +119,7 @@ async function ingest(all, demo = false) {
     }
     st.recs = [...keep, ...fresh];
     if (!demo) { await DB.putDocs(fresh); if (gone.length) await DB.delDocs(gone); }
+    if ($('#pgh')) { $('#pgh').textContent = T('building'); $('.steps')?.setAttribute('data-s', '3'); $('#pgt').textContent = ''; await new Promise((r) => setTimeout(r, 80)); }
     rebuild(); resetFilters();
     if (!demo && (todo.length || gone.length)) toast(`${T('updated')}: ${F().n(todo.length)} ${T('added')}, ${F().n(gone.length)} ${T('removed')}`);
   } finally { st.busy = false; chrome(); render(); }
