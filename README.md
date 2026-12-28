@@ -55,6 +55,8 @@ Sebelum dianalisis, tiap putusan melewati `src/clean.js`:
 3. Salah baca huruf yang lazim diperbaiki dengan daftar aturan (misalnya "han" menjadi "hari", "mi" menjadi "ini").
 4. Kata langka yang hanya berbeda satu huruf rawan tertukar dari kata yang sering muncul di putusan yang sama dianggap salah baca dan diperbaiki (misalnya "penqadilan" menjadi "pengadilan").
 
+5. Setelah semua putusan terbaca, ejaan nama hakim, panitera, kantor pajak, dan Wajib Pajak yang berbeda karena salah baca disatukan ke ejaan yang paling sering muncul. Nama Wajib Pajak ber-NPWP sama juga disatukan.
+
 Setelah itu teks dipilah menjadi bagian (identitas, duduk perkara, pertimbangan, pokok sengketa, amar). Kalimat di bagian pendapat majelis dianggap milik majelis kecuali yang mengutip para pihak. Bila majelis menyebut hasil per butir koreksi, hasil itu dicatat terpisah. Tiap putusan mendapat nilai mutu baca, dan halaman Ringkasan menampilkan kelengkapan tiap butir.
 
 ## Batasan yang perlu diketahui

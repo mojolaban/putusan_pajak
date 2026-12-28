@@ -226,3 +226,29 @@ export function predict(m, themes, tax) {
   for (let i = 0; i < x.length; i++) { z += x[i] * m.w[i]; for (let j = 0; j < x.length; j++) v += x[i] * x[j] * m.cov[i][j]; }
   const se = Math.sqrt(Math.max(v, 0)); const s = (t) => 1 / (1 + Math.exp(-t)); return { p: s(z), lo: s(z - 1.96 * se), hi: s(z + 1.96 * se) };
 }
+
+// ---- Penyatuan nama lintas putusan: ejaan yang berbeda karena salah baca pindai dianggap orang atau badan yang sama.
+const foldName = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/rn/g, 'm').replace(/ri/g, 'n').replace(/[l1!]/g, 'i').replace(/0/g, 'o').replace(/vv/g, 'w').replace(/q/g, 'g');
+function lev(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1; let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const cur = [i]; let best = i; for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (cur[j] < best) best = cur[j]; } if (best > max) return max + 1; prev = cur; }
+  return prev[b.length];
+}
+export function canonNames(recs) {
+  let merged = 0;
+  // Wajib Pajak ber-NPWP sama memakai ejaan nama yang paling sering.
+  const byNp = new Map(); for (const r of recs) if (r.npwp && r.wp) { const m = byNp.get(r.npwp) || byNp.set(r.npwp, new Map()).get(r.npwp); m.set(r.wp, (m.get(r.wp) || 0) + 1); }
+  for (const r of recs) if (r.npwp && r.wp) { const best = [...byNp.get(r.npwp)].sort((a, b) => b[1] - a[1])[0][0]; if (best !== r.wp && foldName(best).slice(0, 6) === foldName(r.wp).slice(0, 6)) { r.wp = best; merged++; } }
+  const unify = (get, set, fuzzy) => {
+    const cnt = new Map(); for (const r of recs) for (const v of get(r)) if (v) cnt.set(v, (cnt.get(v) || 0) + 1);
+    const groups = new Map(); for (const [v, n] of cnt) { const k = foldName(v); (groups.get(k) || groups.set(k, []).get(k)).push([v, n]); }
+    const reps = [...groups].map(([k, g]) => ({ k, best: g.sort((a, b) => b[1] - a[1])[0][0], n: g.reduce((a, x) => a + x[1], 0), all: g.map((x) => x[0]) })).sort((a, b) => b.n - a.n);
+    if (fuzzy) for (let i = reps.length - 1; i > 0; i--) { const r = reps[i]; if (r.k.length < 8) continue; const tol = r.k.length >= 14 ? 2 : 1; const t = reps.slice(0, i).find((o) => o.n >= r.n * 3 && lev(o.k, r.k, tol) <= tol); if (t) { t.all.push(...r.all); t.n += r.n; reps.splice(i, 1); } }
+    const map = new Map(); for (const g of reps) for (const v of g.all) if (v !== g.best) map.set(v, g.best);
+    if (map.size) for (const r of recs) merged += set(r, (v) => { const t = map.get(v); return t || v; }, map);
+  };
+  unify((r) => [r.hk, ...(r.ha || [])], (r, f, map) => { let c = 0; if (map.has(r.hk)) { r.hk = f(r.hk); c++; } if (r.ha) r.ha = r.ha.map((v) => { if (map.has(v)) c++; return f(v); }); return c; }, true);
+  for (const k of ['pp', 'kpp']) unify((r) => [r[k]], (r, f, map) => { if (map.has(r[k])) { r[k] = f(r[k]); return 1; } return 0; }, true);
+  unify((r) => [r.wp], (r, f, map) => { if (map.has(r.wp)) { r.wp = f(r.wp); return 1; } return 0; }, false);
+  return merged;
+}

@@ -10,6 +10,24 @@ const numeric = (l) => /\d/.test(l) && /^[\d.,()\-–\s%Rp:]+$/.test(l);
 const COURT = /(?:Majelis|Pengadilan\s+Pajak)\s+(?:ber(?:pendapat|kesimpulan|keyakinan)|menilai)|menurut\s+(?:pendapat\s+)?(?:Majelis|Pengadilan\s+Pajak)/i;
 const who = (t) => (COURT.test(t) ? 'm' : /menurut\s+Terbanding|Terbanding\s+(?:berpendapat|melakukan\s+koreksi|berkesimpulan)/i.test(t) ? 't' : /menurut\s+Pemohon\s+Banding|Pemohon\s+Banding\s+(?:tidak\s+setuju|berpendapat)|menurut\s+Penggugat/i.test(t) ? 'p' : '');
 
+// Menyusun ulang tabel: memisahkan baris kepala kolom, dan memecah deret label yang diikuti deret angka menjadi baris per label.
+const HDR = /\(Rp\)|^(?:Uraian|No\.?|Semula|Menjadi|Koreksi|Menurut|Pemohon Banding|Terbanding|Pemeriksa|WP\/SPT|Nilai Sengketa|Ditambah\/?|\(Dikurangi\)|Masa Pajak)\s*$|^(?:Uraian|Menurut)\b.{0,24}$/i;
+const numv = (s) => parseFloat(String(s).replace(/[().\s]/g, '').replace(',', '.')) || 0;
+function shape(rows) {
+  const out = []; let head = [];
+  for (const r of rows) {
+    const labs = [...(r.labs || [r.label])]; const h = []; while (labs.length > 1 && HDR.test(labs[0])) h.push(labs.shift());
+    if (h.length && !out.length) { head = head.concat(h); h.length = 0; }
+    const L = labs.length; const N = r.nums.length;
+    if (L >= 2 && N >= L && N % L === 0 && N / L <= 6) {
+      const c = N / L; let colMajor = false;
+      if (c === 3) { const ok = (g) => { let s = 0; for (let i = 0; i < L; i++) { const [a, b, d] = g(i).map(numv); if (d && Math.abs(Math.abs(a - b) - d) <= 2) s++; } return s; }; colMajor = ok((i) => [r.nums[i], r.nums[L + i], r.nums[2 * L + i]]) > ok((i) => r.nums.slice(i * 3, i * 3 + 3)); }
+      for (let i = 0; i < L; i++) out.push({ label: labs[i], nums: colMajor ? Array.from({ length: c }, (_, j) => r.nums[j * L + i]) : r.nums.slice(i * c, i * c + c) });
+    } else out.push({ label: h.concat(labs).join(' '), nums: r.nums });
+  }
+  return { t: 'tbl', head, rows: out };
+}
+
 export function parseDoc(raw) {
   const ft = raw.search(/^#*\s*FULL TEXT\s*$/im);
   const src = normalise(ft >= 0 ? raw.slice(raw.indexOf('\n', ft) + 1) : raw.replace(/^---\n[\s\S]*?\n---\n/, '')).text.split('\n');
@@ -20,7 +38,7 @@ export function parseDoc(raw) {
   const cover = start > 0 ? lines.slice(0, start).filter(Boolean) : [];
   const secs = [{ id: 'identitas', blocks: [] }]; let cur = secs[0]; let buf = []; let tbl = null; const seen = new Set();
   const flushP = () => { if (!buf.length) return; const t = buf.join(' ').replace(/(\w)-\s(?=[a-z])/g, '$1').replace(/\s+/g, ' ').trim(); buf = []; if (t.length < 2) return; const k = t.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 140); if (t.length > 90) { if (seen.has(k)) return; seen.add(k); } for (const [re, id] of SUB) if (re.test(t) && t.length < 700 && !cur.blocks.some((b) => b.sub === id)) { cur.blocks.push({ t: 'h', sub: id }); break; } cur.blocks.push({ t: 'p', text: t, who: who(t) }); };
-  const flushT = () => { if (!tbl) return; if (tbl.cur.label || tbl.cur.nums.length) tbl.rows.push(tbl.cur); const rows = tbl.rows.filter((r) => r.label || r.nums.length); tbl = null; if (!rows.length) return; const k = rows.map((r) => r.label + r.nums.join('')).join('|').replace(/\s/g, '').slice(0, 160); if (seen.has(k)) return; seen.add(k); cur.blocks.push({ t: 'tbl', rows }); };
+  const flushT = () => { if (!tbl) return; if (tbl.cur.label || tbl.cur.nums.length) tbl.rows.push(tbl.cur); const rows = tbl.rows.filter((r) => r.label || r.nums.length); tbl = null; if (!rows.length) return; const k = rows.map((r) => r.label + r.nums.join('')).join('|').replace(/\s/g, '').slice(0, 160); if (seen.has(k)) return; seen.add(k); cur.blocks.push(shape(rows)); };
   const body = lines.slice(Math.max(start, 0));
   for (let i = 0; i < body.length; i++) {
     const l = body[i]; if (!l) continue;
@@ -29,10 +47,10 @@ export function parseDoc(raw) {
     // Deret baris pendek berisi angka dibaca sebagai tabel: label diikuti nilainya.
     const near = body.slice(i, i + 6).filter(Boolean); const numNear = near.filter(numeric).length;
     if (tbl || (numNear >= 2 && l.length < 70 && !START.test(l) && !/[;]$/.test(l))) {
-      if (!tbl) { flushP(); tbl = { rows: [], cur: { label: '', nums: [] } }; }
+      if (!tbl) { flushP(); tbl = { rows: [], cur: { label: '', labs: [], nums: [] } }; }
       if (numeric(l)) tbl.cur.nums.push(l.replace(/^Rp\.?\s*/, ''));
       else if (l === 'Rp' || l === 'Rp.') { /* lewati */ }
-      else if (l.length < 90 && !START.test(l.replace(/^\d{1,2}[.)]?\s|^[a-z]\.\d?\.?\s/i, '')) && !/;$/.test(l) && numNear + (tbl.cur.nums.length ? 1 : 0) >= 1) { if (tbl.cur.nums.length) { tbl.rows.push(tbl.cur); tbl.cur = { label: '', nums: [] }; } tbl.cur.label = (tbl.cur.label ? `${tbl.cur.label} ` : '') + l; }
+      else if (l.length < 90 && !START.test(l.replace(/^\d{1,2}[.)]?\s|^[a-z]\.\d?\.?\s/i, '')) && !/;$/.test(l) && numNear + (tbl.cur.nums.length ? 1 : 0) >= 1) { if (tbl.cur.nums.length) { tbl.rows.push(tbl.cur); tbl.cur = { label: '', labs: [], nums: [] }; } tbl.cur.labs.push(l); tbl.cur.label = tbl.cur.labs.join(' '); }
       else { flushT(); i--; }
       continue;
     }
