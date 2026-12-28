@@ -1,5 +1,7 @@
 // Grafik SVG dan kanvas buatan sendiri. Tanpa pustaka luar.
 const NS = 'http://www.w3.org/2000/svg';
+const dark = () => document.body.classList.contains('dark');
+const ink = () => (dark() ? '#8f9bff' : '#2b2f7e');
 export function s(tag, attrs = {}, kids = []) {
   const el = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(attrs)) if (v != null) el.setAttribute(k, v);
@@ -76,7 +78,7 @@ export function heat(host, { rows, cols, cell, onClick }) {
       const td = tr.insertCell(); const v = cell(r, c); if (!v) return;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'hc'; b.style.setProperty('--d', `${Math.min((i + j) * 18, 300)}ms`);
       // skala divergen: merah bata (rendah) ke hijau toska (tinggi), netral di 50%
-      const t = v.p; const a = 0.1 + Math.abs(t - 0.5) * 1.7; const col = t >= 0.5 ? `rgba(43,47,126,${a})` : `rgba(229,72,77,${a})`; if (a > 0.55) b.style.color = '#fff';
+      const t = v.p; const a = 0.1 + Math.abs(t - 0.5) * 1.7; const col = t >= 0.5 ? `rgba(${dark() ? '143,155,255' : '43,47,126'},${a})` : `rgba(229,72,77,${a})`; if (a > 0.55) b.style.color = dark() && t >= 0.5 ? '#10133a' : '#fff';
       b.style.background = col; b.textContent = `${Math.round(t * 100)}`; bindTip(b, `<b>${r.label}</b> × ${c.label}<br>${Math.round(t * 100)}% (${v.k}/${v.n})`);
       b.addEventListener('click', () => onClick(r, c)); td.append(b);
     });
@@ -92,7 +94,7 @@ export function forest(host, { rows, onClick }) {
   const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart' });
   for (const g of [0.25, 0.5, 1, 2, 4].filter((v) => v >= lo && v <= hi)) svg.append(s('line', { x1: x(g), x2: x(g), y1: T - 4, y2: H - 6, class: g === 1 ? 'grid one' : 'grid' }), s('text', { x: x(g), y: 12, class: 'ax', 'text-anchor': 'middle' }, String(g).replace('.', ',')));
   rows.forEach((r, i) => {
-    const cy = T + i * rowH + rowH / 2; const sig = r.p < 0.05; const col = !sig ? '#a9aec8' : r.or > 1 ? '#2b2f7e' : '#e5484d';
+    const cy = T + i * rowH + rowH / 2; const sig = r.p < 0.05; const col = !sig ? '#a9aec8' : r.or > 1 ? ink() : '#e5484d';
     const g = s('g', { class: 'frow', style: `--d:${Math.min(i * 40, 400)}ms` }, [
       s('text', { x: L - 12, y: cy + 4, class: 'fl', 'text-anchor': 'end' }, r.label),
       s('line', { x1: x(r.lo), x2: x(r.hi), y1: cy, y2: cy, stroke: col, 'stroke-width': 2, 'stroke-linecap': 'round' }),

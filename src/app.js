@@ -20,7 +20,7 @@ const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const PALETTE = ['#ffd24a', '#7fb2ff', '#5fe0c9', '#ff8e8a', '#c9b6ff', '#9fe37a', '#ffb86b', '#8ad8ff', '#f5a3d0', '#e6e98a', '#b3c0ff', '#7df0b0'];
 const TAXCOL = ['#7fb2ff', '#ffd24a', '#5fe0c9', '#ff8e8a', '#c9b6ff', '#9fe37a', '#ffb86b'];
 const ICON = { temuan: '<path d="M12 3l2.600 5.600 6.100.700-4.500 4.200 1.200 6-5.400-3-5.400 3 1.200-6L3.300 9.300l6.100-.700z"/>', memo: '<path d="M6 3h9l4 4v14H6zM9 9h6M9 13h7M9 17h4"/>', ringkasan: '<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/>', tema: '<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5"/>', grup: '<path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6M2 20h20"/>', majelis: '<path d="M12 3v18M5 7h14M5 7l-3 7a3.500 3.500 0 006 0zM19 7l-3 7a3.500 3.500 0 006 0zM8 21h8"/>', peta: '<path d="M4 4v16h16"/><circle cx="9" cy="14" r="1.4"/><circle cx="13" cy="9" r="1.4"/><circle cx="17" cy="12" r="1.4"/><circle cx="18" cy="6" r="1.4"/>', inferensi: '<path d="M4 18l5-6 4 3 7-9M15 6h5v5"/>', regulasi: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/>', putusan: '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>', glosarium: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 114 2c-1 .700-1.500 1.200-1.500 2.500M12 17.500v.100"/>' };
-const st = { lang: localStorage.getItem('lang') || 'id', view: 'ringkasan', recs: [], f: {}, q: '', page: 0, grp: 'all', mapMode: 'cl', sim: { tax: null, th: [] }, demo: false, files: new Map(), regs: REGS, dir: null, busy: false, engines: [], engine: localStorage.getItem('engine') || 'rule' };
+const st = { lang: localStorage.getItem('lang') || 'id', view: 'ringkasan', recs: [], f: {}, q: '', page: 0, grp: 'all', mapMode: 'cl', sim: { tax: null, th: [] }, demo: false, files: new Map(), regs: REGS, dir: null, busy: false, dark: localStorage.getItem('dark') === '1', engines: [], engine: localStorage.getItem('engine') || 'rule' };
 const T = (k) => STR[st.lang][k] ?? k;
 const F = () => fmt(st.lang);
 const theme = (id) => THEMES.find((t) => t.id === id);
@@ -125,7 +125,7 @@ async function ingest(all, demo = false) {
 
 // ---------- kerangka ----------
 function chrome() {
-  document.documentElement.lang = st.lang;
+  document.documentElement.lang = st.lang; document.body.classList.toggle('dark', st.dark); OUT_COLOR.tolak = st.dark ? '#8f9bff' : '#2b2f7e'; $('#btnTheme').textContent = T(st.dark ? 'theme_l' : 'theme_d');
   $$('[data-t]').forEach((el) => { el.textContent = T(el.dataset.t); });
   const has = st.recs.length > 0;
   document.body.classList.toggle('empty', !has && !st.busy);
@@ -175,7 +175,7 @@ function landing(view) {
     <div class="acts"><button type="button" class="pill" id="hPick">${T('pick')}</button><button type="button" class="pill ghost" id="hDemo">${T('demo')}</button></div></div>
     <div class="stage" id="stage">
       <div class="float glass a"><div><h2><span class="ico g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>${T('fa')}</h2>
-        <div class="mini-cols" aria-hidden="true">${cols.map((c, i) => `<i style="animation-delay:${i * 90}ms">${c.map((h, j) => `<u style="height:${Math.round(h * 0.62)}px;background:${['#2b2f7e', '#f5b301', '#e5484d'][j]}"></u>`).join('')}</i>`).join('')}</div>
+        <div class="mini-cols" aria-hidden="true">${cols.map((c, i) => `<i style="animation-delay:${i * 90}ms">${c.map((h, j) => `<u style="height:${Math.round(h * 0.62)}px;background:${[OUT_COLOR.tolak, '#f5b301', '#e5484d'][j]}"></u>`).join('')}</i>`).join('')}</div>
         <ul>${li('M4 18l5-6 4 3 7-9', 'f1')}${li('M12 3l9 5-9 5-9-5zM3 13l9 5 9-5', 'f2')}${li('M5 12h14M12 5v14', 'f3')}</ul></div></div>
       <div class="float glass b"><div><h2><span class="ico y"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg></span>${T('fb')}</h2>
         <ul>${li('M4 7h6l2 2h8v10H4z', 'g1')}${li('M4 5h16v11H4zM9 20h6M12 16v4', 'g2')}${li('M20 12a8 8 0 11-3-6.200M20 4v5h-5', 'g3')}</ul></div></div>
@@ -419,6 +419,7 @@ $('#btnWipe').onclick = async () => { await DB.wipe(); st.view = 'ringkasan'; st
 $('#btnExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ v: INDEX_VERSION, recs: st.recs })], { type: 'application/json' })); a.download = '_indeks_putusan.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
 $('#gsearch').onsubmit = (e) => { e.preventDefault(); st.q = $('#gq').value; cache = null; st.page = 0; go('putusan'); };
 $('#btnCmd').onclick = () => openCmd();
+$('#btnTheme').onclick = () => { st.dark = !st.dark; localStorage.setItem('dark', st.dark ? '1' : '0'); chrome(); render(); };
 $('#chatToggle').onclick = () => toggleChat();
 $('#chatClose').onclick = () => toggleChat(false); $('#chatScrim').onclick = () => toggleChat(false);
 $('#chatForm').onsubmit = (e) => { e.preventDefault(); ask($('#chatIn').value); };
@@ -437,7 +438,7 @@ function moneyCard(recs) {
   return `<section class="card glass money"><header><h2>${T('mn_h')}</h2><small>${f.rp(m.tot)} · ${f.n(m.n)} ${T('l_n')}</small></header><div class="ribbon slim">${seg.map(([k, c]) => (m[k] ? `<span style="flex:${m[k]};background:${c}"></span>` : '')).join('')}</div><div class="mrow">${seg.map(([k, c]) => `<div><i style="background:${c}"></i><b>${f.rp(m[k] || null)}</b><span>${T(`mn_${k}`)}</span><small>${f.pct(m[k] / m.tot)} ${T('mn_of')}</small></div>`).join('')}</div><p class="note mt">${T('mn_note')}</p></section>`;
 }
 function drawFlow(host, recs) {
-  if (!host) return; const f = F(); const GC = { tp: '#5b8def', sda: '#17a398', ppn: '#f5b301', pph: '#8f6bd9', formal: '#b0876a', bukti: '#e98a3c', grup: '#2b2f7e', none: '#b3b8cc' };
+  if (!host) return; const f = F(); const GC = { tp: '#5b8def', sda: '#17a398', ppn: '#f5b301', pph: '#8f6bd9', formal: '#b0876a', bukti: '#e98a3c', grup: OUT_COLOR.tolak, none: '#b3b8cc' };
   const taxTop = [...A.countBy(recs, (r) => r.tax ?? T('unknown'))].sort((a, b) => b[1] - a[1]); const keep = new Set(taxTop.slice(0, 5).map((x) => x[0])); const other = st.lang === 'en' ? 'Other' : 'Lainnya';
   const taxOf = (r) => (keep.has(r.tax ?? T('unknown')) ? r.tax ?? T('unknown') : other);
   const grpOf = (r) => { const by = {}; for (const [t, c] of Object.entries(r.th)) { const gk = theme(t).g; by[gk] = (by[gk] || 0) + c; } const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0]; return top ? top[0] : 'none'; };
@@ -445,7 +446,7 @@ function drawFlow(host, recs) {
   const RL = { win: [T('k_win'), OUT_COLOR.tolak], part: [T('o_kabul_sebagian'), OUT_COLOR.kabul_sebagian], lose: [T('mn_lose'), OUT_COLOR.kabul_seluruhnya], na: [T('unknown'), OUT_COLOR.lain] };
   const c1 = new Map(), c2 = new Map(), c3 = new Map(), l1 = new Map(), l2 = new Map(); const inc = (m, k) => m.set(k, (m.get(k) || 0) + 1);
   for (const r of recs) { const a = taxOf(r), b = grpOf(r), c = resOf(r); inc(c1, a); inc(c2, b); inc(c3, c); inc(l1, `${a}|${b}`); inc(l2, `${b}|${c}`); }
-  const cols = [[...c1].sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ id: `t:${k}`, label: k, color: '#2b2f7e', v, click: k !== other && k !== T('unknown') ? ['tax', k] : null })),
+  const cols = [[...c1].sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ id: `t:${k}`, label: k, color: OUT_COLOR.tolak, v, click: k !== other && k !== T('unknown') ? ['tax', k] : null })),
     Object.keys(GC).filter((k) => c2.has(k)).map((k) => ({ id: `g:${k}`, label: k === 'none' ? T('fl_none') : GROUPS[k][st.lang], color: GC[k], v: c2.get(k) })),
     ['win', 'part', 'lose', 'na'].filter((k) => c3.has(k)).map((k) => ({ id: `r:${k}`, label: RL[k][0], color: RL[k][1], v: c3.get(k) }))];
   const links = [...[...l1].map(([k, v]) => { const [a, b] = k.split('|'); return { s: `t:${a}`, t: `g:${b}`, v, color: GC[b] }; }), ...[...l2].map(([k, v]) => { const [b, c] = k.split('|'); return { s: `g:${b}`, t: `r:${c}`, v, color: RL[c][1] }; })];
@@ -462,7 +463,7 @@ function trendCard(recs) {
 }
 function scanDims() { return ['th', 'tax', 'maj', 'hk', 'kpp', 'gk', 'wp', 'tpm', 'af']; }
 function temuan(view, { recs }) {
-  const f = F(); const DC = { th: '#2b2f7e', tax: '#5b8def', maj: '#17a398', hk: '#8f6bd9', kpp: '#e98a3c', gk: '#f5b301', wp: '#e5484d', tpm: '#b0876a', af: '#58a6c9' };
+  const f = F(); const DC = { th: OUT_COLOR.tolak, tax: '#5b8def', maj: '#17a398', hk: '#8f6bd9', kpp: '#e98a3c', gk: '#f5b301', wp: '#e5484d', tpm: '#b0876a', af: '#58a6c9' };
   const dims = scanDims(); const on = st.tmDims || (st.tmDims = new Set(dims));
   const all = I.findings(recs, dims, Math.max(8, Math.round(recs.length * 0.012))); const fs = all.filter((x) => on.has(x.dim));
   const sent = (x) => T('tm_sent').replace('{a}', `<b>${f.pct(x.rate)}</b>`).replace('{n}', f.n(x.n)).replace('{b}', f.pct(x.rest));

@@ -33,6 +33,8 @@ Dari tiap putusan dibaca: nomor, majelis dan susunan hakim, Wajib Pajak dan NPWP
 
 Tema dan frasa kuncinya ada di `src/extract.js`, alasan majelis di `src/enrich.js`, judul regulasi di `src/regtitles.js`, dan glosarium di `src/gloss.js`. Setelah mengubahnya, bangun ulang. Jika cara ekstraksi berubah, naikkan `INDEX_VERSION` agar semua berkas diolah ulang.
 
+Tombol Gelap/Terang di bilah atas mengganti tema, dan pilihannya diingat di perangkat.
+
 Tekan Ctrl+K untuk melompat ke halaman, tema, hakim, Wajib Pajak, atau nomor putusan.
 
 ## Mesin AI di perangkat (opsional)

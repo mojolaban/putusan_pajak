@@ -43,11 +43,12 @@ export function enrich(r, full, foot = [], footText = '') {
   if (put.length) { const c = new Map(); for (const m of put) { const k = [m[1].replace(/\s/g, '').padStart(6, '0').slice(-6), m[2], m[3], m[4].replace(/\s/g, ''), m[5]].join('|'); c.set(k, (c.get(k) || 0) + 1); } const [no, kode, yreg, maj, yr] = [...c].sort((a, b) => b[1] - a[1])[0][0].split('|'); Object.assign(r, { no, kode, yreg: +yreg, maj, yr: +yr }); }
 
   const tail = despace(full.slice(-9000));
-  const sus = tail.match(/dengan\s+susunan\s+([\s\S]{10,500}?)sebagai\s+Hakim\s+Ketua(?:\s+Majelis)?\s*,?\s*([\s\S]{10,400}?)sebagai\s+Hakim\s+Anggota/i);
-  const person = (s) => one(s).replace(/^(dan|serta)\s+/i, '').replace(/[,;.\s]+$/, '').replace(/\s*,\s*(?:[A-Z][A-Za-z.]{0,6}\.?,?\s*)+$/, '').replace(/^(Drs?|Dra|Ir|Prof|H|Hj)\.\s*/i, (m) => m).trim();
-  if (sus) { r.hk = person(sus[1]); r.ha = one(sus[2]).split(/\s+dan\s+(?=[A-Z])/).map(person).filter((x) => x.length > 3 && x.length < 60).slice(0, 2); }
+  const sus = tail.match(/(?:dengan\s+susunan|\boleh)\s+([^;]{6,220}?)\s*sebagai\s+Hakim\s+Ketua(?:\s+Majelis)?\s*,?\s*([^;]{10,400}?)(?:masing-?\s?masing\s+)?sebagai\s+Hakim\s+Anggota/i);
+  const person = (s) => { const t = one(s).replace(/^(dan|serta)\s+/i, '').replace(/\s*masing-?\s?masing\s*$/i, '').split(',')[0].trim().split(' '); while (t.length > 1 && /^(?:[SM]\.[A-Za-z.]+|A\.?k\.?|C\.A\.?|SIP|S\.?H\.?|S\.?E\.?|M\.?M\.?|M\.?Si\.?|M\.?H\.?)$/.test(t[t.length - 1])) t.pop(); return t.join(' ').replace(/[;.\s]+$/, (m) => (/\b[A-Z]\.$/.test(t.join(' ')) ? m : '')).trim(); };
+  if (sus) { r.hk = person(sus[1].split(/\boleh\s+/).pop()); r.ha = one(sus[2]).split(/,?\s+dan\s+(?=[A-Z])/).map(person).filter((x) => x.length > 3 && x.length < 60).slice(0, 2); }
   const pp = tail.match(/dibantu\s+oleh\s+([\s\S]{5,120}?)sebagai\s+Panitera/i); if (pp) r.pp = person(pp[1]);
-  const tg = (full.slice(0, 6000).match(/[Dd]iucapkan\s+tanggal\s*:?\s*(\d{1,2})\s+([A-Za-z]+)\s*(\d{4})/) || tail.match(/diucapkan[\s\S]{0,120}?tanggal\s+(\d{1,2})\s+([A-Za-z]+)\s*(\d{4})/i));
+  let tg = (full.slice(0, 6000).match(/[Dd]iucapkan\s+tanggal\s*:?\s*(\d{1,2})\s+([A-Za-z]+)\s*(\d{4})/) || tail.match(/diucapkan[\s\S]{0,120}?tanggal\s+(\d{1,2})\s+([A-Za-z]+)\s*(\d{4})/i));
+  tg ||= [...tail.matchAll(/tanggal\s*(\d{1,2})\s*(Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)\s*(\d{4})/gi)].pop();
   if (tg && MONTH[tg[2].toLowerCase()]) { r.tgl = `${tg[3]}-${String(MONTH[tg[2].toLowerCase()]).padStart(2, '0')}-${tg[1].padStart(2, '0')}`; r.yr ??= +tg[3]; }
   const tx = (r.amar + ' ' + full.slice(0, 9000)).toLowerCase().replace(/\s+/g, '').match(/ketetapanpajak(?:kurangbayartambahan|kurangbayar|lebihbayar|nihil)(?:\([a-z]+\))?(pajakpertambahannilai|pajakpenjualanatasbarangmewah|pajakpenghasilan(?:final)?(?:badan|pasal\d+(?:ayat\(\d\))?|(?=tahunpajak|nomor)))/);
   if (tx) { const k = tx[1]; r.tax = k.includes('pertambahan') ? 'PPN' : k.includes('mewah') ? 'PPnBM' : /pasal4/.test(k) ? 'PPh Final 4(2)' : /pasal(\d+)/.test(k) ? `PPh ${k.match(/pasal(\d+)/)[1]}` : 'PPh Badan'; r.taxsure = 1; }

@@ -2,7 +2,7 @@
 import { enrich } from './enrich.js';
 import { normalise, fixText } from './clean.js';
 
-export const INDEX_VERSION = 5;
+export const INDEX_VERSION = 6;
 export const OUTCOMES = ['tolak', 'ntd', 'tambah', 'kabul_sebagian', 'kabul_seluruhnya', 'batal', 'lain'];
 export const DJP_WIN = new Set(['tolak', 'ntd', 'tambah']);
 
