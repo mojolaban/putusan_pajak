@@ -45,7 +45,7 @@ export function enrich(r, full, foot = [], footText = '') {
   const tail = despace(full.slice(-9000));
   const sus = tail.match(/(?:dengan\s+susunan|\boleh)\s+([^;]{6,220}?)\s*sebagai\s+Hakim\s+Ketua(?:\s+Majelis)?\s*,?\s*([^;]{10,400}?)(?:masing-?\s?masing\s+)?sebagai\s+Hakim\s+Anggota/i);
   const person = (s) => { const t = one(s).replace(/^(dan|serta)\s+/i, '').replace(/\s*masing-?\s?masing\s*$/i, '').split(',')[0].trim().split(' '); while (t.length > 1 && /^(?:[SM]\.[A-Za-z.]+|A\.?k\.?|C\.A\.?|SIP|S\.?H\.?|S\.?E\.?|M\.?M\.?|M\.?Si\.?|M\.?H\.?)$/.test(t[t.length - 1])) t.pop(); return t.join(' ').replace(/[;.\s]+$/, (m) => (/\b[A-Z]\.$/.test(t.join(' ')) ? m : '')).trim(); };
-  if (sus) { r.hk = person(sus[1].split(/\boleh\s+/).pop()); r.ha = one(sus[2]).split(/,?\s+dan\s+(?=[A-Z])/).map(person).filter((x) => x.length > 3 && x.length < 60).slice(0, 2); }
+  if (sus) { r.hk = person(sus[1].split(/\boleh\s+|dengan\s+susunan\s*:?\s+/i).pop()); r.ha = one(sus[2]).split(/,?\s+dan\s+(?=[A-Z])/).map(person).filter((x) => x.length > 3 && x.length < 60).slice(0, 2); }
   const pp = tail.match(/dibantu\s+oleh\s+([\s\S]{5,120}?)sebagai\s+Panitera/i); if (pp) r.pp = person(pp[1]);
   let tg = (full.slice(0, 6000).match(/[Dd]iucapkan\s+tanggal\s*:?\s*(\d{1,2})\s+([A-Za-z]+)\s*(\d{4})/) || tail.match(/diucapkan[\s\S]{0,120}?tanggal\s+(\d{1,2})\s+([A-Za-z]+)\s*(\d{4})/i));
   tg ||= [...tail.matchAll(/tanggal\s*(\d{1,2})\s*(Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)\s*(\d{4})/gi)].pop();
